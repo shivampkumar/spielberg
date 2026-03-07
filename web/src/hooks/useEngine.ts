@@ -18,17 +18,18 @@ export interface SpeakingCharacter {
 
 type ConnectionState = "disconnected" | "connecting" | "connected" | "live";
 
+// Only look at the first 60 characters — speaker announcements come at the start
 const CHARACTER_PATTERNS: Record<string, RegExp> = {
-  waymo_ai: /waymo|the car|vehicle/i,
-  tiktoker: /zara|tiktoker|tiktok/i,
-  investor: /marcus|investor|chen/i,
-  founder: /you |your |founder/i,
-  narrator: /narrator/i,
+  waymo_ai:  /^(the\s+)?waymo(\s+ai)?(\s+(speaks?|says?|:))?/i,
+  tiktoker:  /^zara(\s+(speaks?|says?|shouts?|:))?/i,
+  investor:  /^marcus(\s+(speaks?|says?|:))?/i,
+  narrator:  /^\(?narrator\)?(\s*:)?/i,
 };
 
 function detectSpeaker(text: string): string | null {
+  const head = text.slice(0, 60);
   for (const [id, pattern] of Object.entries(CHARACTER_PATTERNS)) {
-    if (pattern.test(text)) return id;
+    if (pattern.test(head)) return id;
   }
   return null;
 }
@@ -109,6 +110,8 @@ export function useEngine() {
           const text: string = msg.payload.text;
           let clean = text.replace(/\[SCENE:\w+\]/g, "").trim();
           if (!clean) break;
+
+          console.log(`[ai] ${clean}`);
 
           // Detect speaker from raw text before stripping
           const speaker = detectSpeaker(clean);

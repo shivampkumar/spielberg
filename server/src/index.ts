@@ -147,13 +147,28 @@ wss.on("connection", (ws) => {
 
   function startTimer() {
     state.timerStart = Date.now();
+    let nudged60 = false;
+    let nudged30 = false;
+    let nudged0 = false;
+
     state.timerInterval = setInterval(() => {
       if (!state.timerStart || ws.readyState !== WebSocket.OPEN) return;
       const remaining = Math.max(0, config.timer.totalMs - (Date.now() - state.timerStart));
       send(ws, { type: "timer_update", payload: { remainingMs: remaining, label: "Ambulance arrives in" } });
-      if (remaining <= 0 && state.timerInterval) {
-        clearInterval(state.timerInterval);
-        state.live?.sendText("The ambulance has arrived. Sirens blaring. Paramedics jumping out. Time is UP.");
+
+      // Urgency nudges — whisper to Gemini, don't hard-cut the story
+      if (!nudged60 && remaining <= 60_000) {
+        nudged60 = true;
+        state.live?.sendText("[narrator aside: 60 seconds left. Sirens audible. The ambulance is close.]");
+      }
+      if (!nudged30 && remaining <= 30_000) {
+        nudged30 = true;
+        state.live?.sendText("[narrator aside: 30 seconds. Paramedics almost here. Move toward a conclusion NOW.]");
+      }
+      if (!nudged0 && remaining <= 0) {
+        nudged0 = true;
+        clearInterval(state.timerInterval!);
+        state.live?.sendText("[narrator aside: Time is up. Ambulance is here. Give the final line and end the story.]");
       }
     }, 1000);
   }
@@ -301,68 +316,6 @@ wss.on("connection", (ws) => {
 });
 
 
-// ─── Voice All Dialogue ─────────────────────────────────────────────
-
-async function voiceAllDialogue(
-  ws: WebSocket,
-  characters: Array<{ characterId: string; dialogue?: string; mood: string; action: string }>,
-  sceneId: string,
-  narration: string,
-) {
-  if (!config.elevenLabsApiKey) return;
-
-  const jobs: Array<{ characterId: string; text: string; voiceId: string }> = [];
-
-  // Queue narration first
-  const narratorVoiceId = config.voice.characterVoices.narrator;
-  if (narration && narratorVoiceId) {
-    jobs.push({ characterId: "narrator", text: narration, voiceId: narratorVoiceId });
-  }
-
-  // Queue each character's dialogue
-  for (const char of characters) {
-    if (!char.dialogue) continue;
-    const voiceId = config.voice.characterVoices[char.characterId]
-      || getCharacterVoiceId(char.characterId);
-    if (!voiceId) continue;
-    jobs.push({ characterId: char.characterId, text: char.dialogue, voiceId });
-  }
-
-  // Run sequentially to avoid hitting concurrency limits
-  for (const job of jobs) {
-    if (ws.readyState !== WebSocket.OPEN) return;
-    try {
-      const buf = await generateVoice(job.text, job.voiceId);
-      if (buf && ws.readyState === WebSocket.OPEN) {
-        send(ws, {
-          type: "voice_audio",
-          payload: {
-            sceneId,
-            characterId: job.characterId,
-            audio: buf.toString("base64"),
-            mimeType: "audio/mpeg",
-          },
-        });
-      }
-    } catch { /* generateVoice already logs errors */ }
-  }
-}
-
-async function pollForImage(ws: WebSocket, sessionId: string, sceneId: string, maxAttempts: number) {
-  for (let i = 0; i < maxAttempts; i++) {
-    await new Promise((r) => setTimeout(r, 2000));
-    if (ws.readyState !== WebSocket.OPEN) return;
-
-    const data = getSessionScene(sessionId);
-    if (data?.imageUrl && data.scene?.id === sceneId) {
-      send(ws, {
-        type: "scene_preload",
-        payload: { sceneId, imageUrl: data.imageUrl },
-      });
-      return;
-    }
-  }
-}
 
 // ─── REST Routes ───────────────────────────────────────────────────
 

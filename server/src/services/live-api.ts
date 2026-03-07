@@ -252,18 +252,22 @@ export class GeminiLiveSession {
     const presentIds = scene.characters.map((c: any) => c.characterId);
     const presentChars = chars
       .filter((c: any) => presentIds.includes(c.id))
-      .map((c: any) => `${c.name} (${c.id})`)
+      .map((c: any) => `${c.name}`)
       .join(", ");
 
     const isTerminal = scene.isTerminal;
 
-    const context = `[SCENE UPDATE — ${scene.location}]
-${scene.description}
-Characters NOW present: ${presentChars || "none"}.
-${isTerminal ? "This is an ENDING SCENE. Wrap up the story. Be conclusive." : ""}
-ONLY voice characters who are present. Do NOT voice absent characters. Stay in this moment. 2 sentences max, then wait.`;
+    // Only send the minimum context — DO NOT include scene.description
+    // (it reads as a script and Gemini will recite it verbatim)
+    const context = [
+      `[SCENE: ${scene.location}]`,
+      `Characters present: ${presentChars || "just the founder"}.`,
+      isTerminal
+        ? "This is the final scene. Give a short, conclusive ending — 2 sentences max."
+        : "Stay in this moment. React to the founder. 2 sentences max, then wait.",
+    ].join(" ");
 
-    console.log(`[live] Sending scene context for: ${sceneId} (characters: ${presentChars})`);
+    console.log(`[live] Scene context → ${sceneId} | ${presentChars}`);
     this.sendText(context);
   }
 
