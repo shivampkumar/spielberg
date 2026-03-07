@@ -296,6 +296,10 @@ export function useEngine() {
     onTurnCompleteRef.current = handler;
   }, []);
 
+  const setPlaybackInfoProvider = useCallback((provider: (() => { currentTime: number; scheduledUntil: number }) | null) => {
+    playbackInfoProviderRef.current = provider;
+  }, []);
+
   // isGeminiSpeaking is cleared by turn_complete, not a timer
 
   useEffect(() => {
@@ -304,7 +308,10 @@ export function useEngine() {
         wsRef.current.send(JSON.stringify({ type: "ping" }));
       }
     }, 30000);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      if (releaseTimerRef.current) clearInterval(releaseTimerRef.current);
+    };
   }, []);
 
   return {
@@ -323,5 +330,6 @@ export function useEngine() {
     sendText,
     setAudioHandler,
     setTurnCompleteHandler,
+    setPlaybackInfoProvider,
   };
 }
