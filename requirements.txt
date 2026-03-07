@@ -1,7 +1,0 @@
-fastapi
-uvicorn[standard]
-google-genai
-websockets
-python-dotenv
-python-multipart
-httpx
