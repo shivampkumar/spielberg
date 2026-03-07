@@ -1,0 +1,19 @@
+Generate a character portrait for an animated dark tech comedy set in Silicon Valley.
+
+CHARACTER: {{character_name}}
+APPEARANCE: {{character_appearance}}
+EXPRESSION/MOOD: {{mood}}
+
+STYLE: Animated illustration matching a cel-shaded animated film. Bold ink outlines. Stylized proportions — slightly exaggerated features for emotional clarity. Spider-Verse color saturation. Arcane-level detail in face and clothing. Flat color fills with painterly shadow texture. Visible brushwork. NOT photorealistic.
+
+FRAMING: Waist-up portrait, facing slightly toward camera. Clear facial expression showing the mood. Clean background with subtle color wash matching the scene mood. The character should pop against the background.
+
+COLOR PALETTE: Dark tech (#1a1a2e), Waymo teal (#00BFA5), emergency red (#FF1744), screen blue (#448AFF), money green (#69F0AE), asphalt grey (#37474F)
+
+REQUIREMENTS:
+- Output image MUST be exactly 512x512 pixels (square)
+- Single character portrait, waist-up
+- Clear, readable facial expression matching the mood
+- Consistent animated illustration style — bold outlines, cel-shaded
+- No text, labels, watermarks, or UI elements
+- Background should be a simple color wash, not detailed

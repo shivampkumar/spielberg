@@ -1,117 +1,190 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useCallback } from "react";
 import { useEngine } from "./hooks/useEngine";
-import { useVoice } from "./hooks/useVoice";
+import { useAudioStream, useAudioPlayback } from "./hooks/useAudioStream";
 import { CinematicPlayer } from "./components/CinematicPlayer";
-import { SceneOverlay } from "./components/SceneOverlay";
-import { ActionInput } from "./components/ActionInput";
-import { HUD } from "./components/HUD";
+
+function formatTimer(ms: number): string {
+  const totalSeconds = Math.ceil(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
+
+const CHAR_NAMES: Record<string, string> = {
+  waymo_ai: "WAYMO",
+  tiktoker: "ZARA",
+  investor: "MARCUS",
+  founder: "YOU",
+  narrator: "NARRATOR",
+};
 
 export default function App() {
   const {
     connectionState,
-    currentScene,
-    worldState,
-    isProcessing,
-    statusText,
-    sceneHistory,
-    connect,
-    disconnect,
-    sendAction,
-    sendVoiceInput,
-    setVoiceHandler,
     timerMs,
     timerLabel,
-    ambientEvents,
-    reaction,
+    transcript,
+    sceneMetadata,
+    speakingCharacter,
+    isGeminiSpeaking,
+    errorText,
+    connect,
+    sendAudioChunk,
+    sendText,
+    setAudioHandler,
   } = useEngine();
 
-  const { playAudio } = useVoice();
+  const { playPcmChunk, ensureContext } = useAudioPlayback();
+  const { isMicOn, toggleMic } = useAudioStream(sendAudioChunk);
 
   useEffect(() => {
-    setVoiceHandler((audio, mime) => {
-      playAudio(audio, mime);
-    });
-    return () => setVoiceHandler(null);
-  }, [setVoiceHandler, playAudio]);
+    setAudioHandler((base64) => playPcmChunk(base64));
+    return () => setAudioHandler(null);
+  }, [setAudioHandler, playPcmChunk]);
 
-  useEffect(() => {
+  const handleStart = useCallback(() => {
+    ensureContext();
     connect();
-    return () => disconnect();
-  }, [connect, disconnect]);
+  }, [ensureContext, connect]);
 
-  const previousScene = useMemo(() => {
-    if (sceneHistory.length < 2) return null;
-    return sceneHistory[sceneHistory.length - 2];
-  }, [sceneHistory]);
+  useEffect(() => {
+    if (connectionState === "live" && !isMicOn) {
+      toggleMic();
+    }
+  }, [connectionState]);
 
-  const isTerminal = useMemo(() => {
-    if (!currentScene) return false;
-    return currentScene.sceneId.startsWith("ending_");
-  }, [currentScene?.sceneId]);
-
+  // ─── Splash ─────────────────────────────────────────────────────
   if (connectionState === "disconnected") {
     return (
-      <div className="app app--splash">
-        <div className="splash">
-          <div className="splash-badge">A REALTIME BRANCHING EXPERIENCE</div>
-          <h1 className="splash-title">SERIES A-CCIDENT</h1>
+      <div className="immersive immersive--splash">
+        <div className="splash-content">
+          <div className="splash-badge">A LIVE AI EXPERIENCE</div>
+          <h1 className="splash-title">SERIES<br />A-CCIDENT</h1>
           <p className="splash-subtitle">3 minutes. 1 Waymo. 0 runway.</p>
-          <div className="splash-tagline">
-            A startup founder gets hit by a self-driving car mid-pitch. You have 3 minutes before the ambulance arrives. What do you do?
-          </div>
-          <button className="splash-button" onClick={connect}>
-            <span>Start the Clock</span>
+          <p className="splash-desc">
+            You are a startup founder. A self-driving car just hit you mid-pitch.
+            Your phone is still recording. The TikToker is filming.
+            <strong> Speak to interact. The AI plays every character live.</strong>
+          </p>
+          <button className="splash-go" onClick={handleStart}>
+            <span>START</span>
           </button>
-          <div className="splash-credits">
-            Powered by Gemini &middot; Dark Tech Comedy
-          </div>
+          <p className="splash-note">Requires microphone access</p>
         </div>
-        <div className="splash-bg" />
       </div>
     );
   }
 
-  if (connectionState === "connecting" && !currentScene) {
+  // ─── Loading ────────────────────────────────────────────────────
+  if (connectionState === "connecting" || connectionState === "connected") {
     return (
-      <div className="app app--loading">
-        <div className="loading">
-          <div className="loading-film">
-            <div className="loading-frame" />
-            <div className="loading-frame" />
-            <div className="loading-frame" />
-          </div>
-          <p>The projector warms up...</p>
-        </div>
+      <div className="immersive immersive--loading">
+        <div className="loading-pulse" />
+        <p className="loading-text">Connecting to the scene...</p>
       </div>
     );
   }
+
+  // ─── Live ───────────────────────────────────────────────────────
+  const isUrgent = timerMs !== null && timerMs < 30_000;
 
   return (
-    <div className="app">
-      <div className="cinema-container">
-        <CinematicPlayer scene={currentScene} previousScene={previousScene} />
-        <SceneOverlay scene={currentScene} />
-      </div>
-
-      <div className="controls-container">
-        <ActionInput
-          onSubmit={sendAction}
-          onVoiceSubmit={sendVoiceInput}
-          disabled={isProcessing || connectionState !== "connected"}
-          isTerminal={isTerminal}
+    <div className="immersive">
+      {/* Layer 1: Scene visuals (grid animation + cutscene video) */}
+      <div className="scene-visual-layer">
+        <CinematicPlayer
+          gridUrl={sceneMetadata?.gridUrl || null}
+          cutsceneUrl={sceneMetadata?.cutsceneUrl || null}
+          sceneId={sceneMetadata?.sceneId || "street_impact"}
+          location={sceneMetadata?.location || ""}
         />
       </div>
 
-      <HUD
-        worldState={worldState}
-        statusText={statusText}
-        isProcessing={isProcessing}
-        connectionState={connectionState}
-        timerMs={timerMs}
-        timerLabel={timerLabel}
-        ambientEvents={ambientEvents}
-        reaction={reaction}
-      />
+      {/* Layer 2: Timer */}
+      {timerMs !== null && (
+        <div className={`live-timer ${isUrgent ? "live-timer--urgent" : ""}`}>
+          <span className="live-timer-label">{timerLabel}</span>
+          <span className="live-timer-value">{formatTimer(timerMs)}</span>
+        </div>
+      )}
+
+      {/* Layer 3: Character portrait + subtitles */}
+      <div className="live-dialogue-area">
+        {/* Character portrait */}
+        {speakingCharacter && speakingCharacter.portraitUrl && (
+          <div className="char-portrait">
+            <img
+              src={speakingCharacter.portraitUrl}
+              alt={CHAR_NAMES[speakingCharacter.characterId] || ""}
+              className="char-portrait-img"
+            />
+            <span className="char-portrait-name">
+              {CHAR_NAMES[speakingCharacter.characterId] || speakingCharacter.characterId}
+            </span>
+          </div>
+        )}
+
+        {/* Subtitles */}
+        <div className="live-subtitles">
+          {transcript.slice(-3).map((line, i) => (
+            <p
+              key={i}
+              className={`subtitle-line ${i === transcript.slice(-3).length - 1 ? "subtitle-line--current" : "subtitle-line--faded"}`}
+            >
+              {line}
+            </p>
+          ))}
+        </div>
+      </div>
+
+      {/* Layer 4: Controls */}
+      <div className="live-controls">
+        <button
+          className={`live-mic ${isMicOn ? "live-mic--on" : ""} ${isGeminiSpeaking ? "live-mic--listening" : ""}`}
+          onClick={toggleMic}
+        >
+          <div className="mic-rings">
+            {isGeminiSpeaking && <div className="mic-ring mic-ring--1" />}
+            {isGeminiSpeaking && <div className="mic-ring mic-ring--2" />}
+          </div>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            {isMicOn ? (
+              <>
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="23" />
+              </>
+            ) : (
+              <>
+                <line x1="1" y1="1" x2="23" y2="23" />
+                <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6" />
+                <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2c0 .76-.13 1.48-.35 2.17" />
+                <line x1="12" y1="19" x2="12" y2="23" />
+              </>
+            )}
+          </svg>
+          <span className="mic-label">
+            {isMicOn ? (isGeminiSpeaking ? "Listening..." : "Speak") : "Mic Off"}
+          </span>
+        </button>
+
+        <form
+          className="live-text-input"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const input = e.currentTarget.querySelector("input") as HTMLInputElement;
+            if (input.value.trim()) {
+              sendText(input.value.trim());
+              input.value = "";
+            }
+          }}
+        >
+          <input type="text" placeholder="Or type here..." className="live-text-field" />
+        </form>
+      </div>
+
+      {/* Error */}
+      {errorText && <div className="live-error">{errorText}</div>}
     </div>
   );
 }

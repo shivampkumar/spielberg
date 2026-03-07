@@ -1,0 +1,454 @@
+{
+  "generatedAt": "2026-03-07T22:24:12.707Z",
+  "entries": [
+    {
+      "sceneId": "street_impact",
+      "type": "cutscene",
+      "path": "scenes/street_impact/cutscene.mp4",
+      "available": true
+    },
+    {
+      "sceneId": "check_phone",
+      "type": "cutscene",
+      "path": "scenes/check_phone/cutscene.mp4",
+      "available": true
+    },
+    {
+      "sceneId": "talk_waymo",
+      "type": "cutscene",
+      "path": "scenes/talk_waymo/cutscene.mp4",
+      "available": true
+    },
+    {
+      "sceneId": "confront_tiktoker",
+      "type": "cutscene",
+      "path": "scenes/confront_tiktoker/cutscene.mp4",
+      "available": false
+    },
+    {
+      "sceneId": "play_dead",
+      "type": "cutscene",
+      "path": "scenes/play_dead/cutscene.mp4",
+      "available": false
+    },
+    {
+      "sceneId": "stop_recording",
+      "type": "cutscene",
+      "path": "scenes/stop_recording/cutscene.mp4",
+      "available": true
+    },
+    {
+      "sceneId": "pitch_while_bleeding",
+      "type": "cutscene",
+      "path": "scenes/pitch_while_bleeding/cutscene.mp4",
+      "available": true
+    },
+    {
+      "sceneId": "blame_waymo",
+      "type": "cutscene",
+      "path": "scenes/blame_waymo/cutscene.mp4",
+      "available": true
+    },
+    {
+      "sceneId": "marketing_epiphany",
+      "type": "cutscene",
+      "path": "scenes/marketing_epiphany/cutscene.mp4",
+      "available": true
+    },
+    {
+      "sceneId": "waymo_reveals_log",
+      "type": "cutscene",
+      "path": "scenes/waymo_reveals_log/cutscene.mp4",
+      "available": false
+    },
+    {
+      "sceneId": "investors_hear_crash",
+      "type": "cutscene",
+      "path": "scenes/investors_hear_crash/cutscene.mp4",
+      "available": false
+    },
+    {
+      "sceneId": "video_goes_viral",
+      "type": "cutscene",
+      "path": "scenes/video_goes_viral/cutscene.mp4",
+      "available": true
+    },
+    {
+      "sceneId": "crisis_convergence",
+      "type": "cutscene",
+      "path": "scenes/crisis_convergence/cutscene.mp4",
+      "available": true
+    },
+    {
+      "sceneId": "ending_pivot",
+      "type": "cutscene",
+      "path": "scenes/ending_pivot/cutscene.mp4",
+      "available": false
+    },
+    {
+      "sceneId": "ending_viral",
+      "type": "cutscene",
+      "path": "scenes/ending_viral/cutscene.mp4",
+      "available": true
+    },
+    {
+      "sceneId": "ending_lawsuit",
+      "type": "cutscene",
+      "path": "scenes/ending_lawsuit/cutscene.mp4",
+      "available": false
+    },
+    {
+      "sceneId": "ending_failure",
+      "type": "cutscene",
+      "path": "scenes/ending_failure/cutscene.mp4",
+      "available": false
+    },
+    {
+      "sceneId": "street_impact",
+      "type": "grid",
+      "path": "scenes/street_impact/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "check_phone",
+      "type": "grid",
+      "path": "scenes/check_phone/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "talk_waymo",
+      "type": "grid",
+      "path": "scenes/talk_waymo/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "confront_tiktoker",
+      "type": "grid",
+      "path": "scenes/confront_tiktoker/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "play_dead",
+      "type": "grid",
+      "path": "scenes/play_dead/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "stop_recording",
+      "type": "grid",
+      "path": "scenes/stop_recording/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "pitch_while_bleeding",
+      "type": "grid",
+      "path": "scenes/pitch_while_bleeding/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "blame_waymo",
+      "type": "grid",
+      "path": "scenes/blame_waymo/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "marketing_epiphany",
+      "type": "grid",
+      "path": "scenes/marketing_epiphany/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "waymo_reveals_log",
+      "type": "grid",
+      "path": "scenes/waymo_reveals_log/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "investors_hear_crash",
+      "type": "grid",
+      "path": "scenes/investors_hear_crash/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "video_goes_viral",
+      "type": "grid",
+      "path": "scenes/video_goes_viral/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "crisis_convergence",
+      "type": "grid",
+      "path": "scenes/crisis_convergence/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "ending_pivot",
+      "type": "grid",
+      "path": "scenes/ending_pivot/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "ending_viral",
+      "type": "grid",
+      "path": "scenes/ending_viral/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "ending_lawsuit",
+      "type": "grid",
+      "path": "scenes/ending_lawsuit/grid.jpg",
+      "available": true
+    },
+    {
+      "sceneId": "ending_failure",
+      "type": "grid",
+      "path": "scenes/ending_failure/grid.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "stunned",
+      "type": "portrait",
+      "path": "characters/founder/stunned.jpg",
+      "available": true
+    },
+    {
+      "characterId": "waymo_ai",
+      "mood": "calm",
+      "type": "portrait",
+      "path": "characters/waymo_ai/calm.jpg",
+      "available": true
+    },
+    {
+      "characterId": "tiktoker",
+      "mood": "shocked_excited",
+      "type": "portrait",
+      "path": "characters/tiktoker/shocked_excited.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "panicking",
+      "type": "portrait",
+      "path": "characters/founder/panicking.jpg",
+      "available": true
+    },
+    {
+      "characterId": "investor",
+      "mood": "confused",
+      "type": "portrait",
+      "path": "characters/investor/confused.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "exasperated",
+      "type": "portrait",
+      "path": "characters/founder/exasperated.jpg",
+      "available": true
+    },
+    {
+      "characterId": "waymo_ai",
+      "mood": "helpful",
+      "type": "portrait",
+      "path": "characters/waymo_ai/helpful.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "calculating",
+      "type": "portrait",
+      "path": "characters/founder/calculating.jpg",
+      "available": true
+    },
+    {
+      "characterId": "tiktoker",
+      "mood": "excited",
+      "type": "portrait",
+      "path": "characters/tiktoker/excited.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "denial",
+      "type": "portrait",
+      "path": "characters/founder/denial.jpg",
+      "available": true
+    },
+    {
+      "characterId": "waymo_ai",
+      "mood": "analytical",
+      "type": "portrait",
+      "path": "characters/waymo_ai/analytical.jpg",
+      "available": true
+    },
+    {
+      "characterId": "investor",
+      "mood": "annoyed",
+      "type": "portrait",
+      "path": "characters/investor/annoyed.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "desperate",
+      "type": "portrait",
+      "path": "characters/founder/desperate.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "manic",
+      "type": "portrait",
+      "path": "characters/founder/manic.jpg",
+      "available": true
+    },
+    {
+      "characterId": "investor",
+      "mood": "silent_calculating",
+      "type": "portrait",
+      "path": "characters/investor/silent_calculating.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "aggressive",
+      "type": "portrait",
+      "path": "characters/founder/aggressive.jpg",
+      "available": true
+    },
+    {
+      "characterId": "waymo_ai",
+      "mood": "corporate_helpful",
+      "type": "portrait",
+      "path": "characters/waymo_ai/corporate_helpful.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "dark_inspiration",
+      "type": "portrait",
+      "path": "characters/founder/dark_inspiration.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "stunned_then_calculating",
+      "type": "portrait",
+      "path": "characters/founder/stunned_then_calculating.jpg",
+      "available": true
+    },
+    {
+      "characterId": "waymo_ai",
+      "mood": "matter_of_fact",
+      "type": "portrait",
+      "path": "characters/waymo_ai/matter_of_fact.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "desperate_hope",
+      "type": "portrait",
+      "path": "characters/founder/desperate_hope.jpg",
+      "available": true
+    },
+    {
+      "characterId": "investor",
+      "mood": "intrigued_calculating",
+      "type": "portrait",
+      "path": "characters/investor/intrigued_calculating.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "overwhelmed",
+      "type": "portrait",
+      "path": "characters/founder/overwhelmed.jpg",
+      "available": true
+    },
+    {
+      "characterId": "tiktoker",
+      "mood": "ecstatic",
+      "type": "portrait",
+      "path": "characters/tiktoker/ecstatic.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "decisive_moment",
+      "type": "portrait",
+      "path": "characters/founder/decisive_moment.jpg",
+      "available": true
+    },
+    {
+      "characterId": "waymo_ai",
+      "mood": "procedural",
+      "type": "portrait",
+      "path": "characters/waymo_ai/procedural.jpg",
+      "available": true
+    },
+    {
+      "characterId": "tiktoker",
+      "mood": "peak_content",
+      "type": "portrait",
+      "path": "characters/tiktoker/peak_content.jpg",
+      "available": true
+    },
+    {
+      "characterId": "investor",
+      "mood": "waiting",
+      "type": "portrait",
+      "path": "characters/investor/waiting.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "triumphant",
+      "type": "portrait",
+      "path": "characters/founder/triumphant.jpg",
+      "available": true
+    },
+    {
+      "characterId": "investor",
+      "mood": "impressed",
+      "type": "portrait",
+      "path": "characters/investor/impressed.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "liberated",
+      "type": "portrait",
+      "path": "characters/founder/liberated.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "strategic",
+      "type": "portrait",
+      "path": "characters/founder/strategic.jpg",
+      "available": true
+    },
+    {
+      "characterId": "waymo_ai",
+      "mood": "silent",
+      "type": "portrait",
+      "path": "characters/waymo_ai/silent.jpg",
+      "available": true
+    },
+    {
+      "characterId": "founder",
+      "mood": "defeated",
+      "type": "portrait",
+      "path": "characters/founder/defeated.jpg",
+      "available": true
+    },
+    {
+      "characterId": "investor",
+      "mood": "final",
+      "type": "portrait",
+      "path": "characters/investor/final.jpg",
+      "available": true
+    }
+  ]
+}

@@ -2,7 +2,9 @@ Generate a 3x3 STORYBOARD GRID showing 9 sequential frames of a single cinematic
 
 The grid must be exactly 3 rows and 3 columns. Each cell is one frame. Frames read left-to-right, top-to-bottom (frame 1 is top-left, frame 9 is bottom-right). The 9 frames should show subtle progression of the same moment — character reactions, phone screen changes, crowd movement, lighting shifts. Think of it as 9 keyframes from a 2-second film clip.
 
-STYLE DIRECTIVE: {{style_directive}}
+STYLE: Animated illustration. Bold ink outlines with cel-shaded lighting. Stylized proportions — slightly exaggerated expressions and gestures. Spider-Verse color saturation — vivid, punchy, not washed out. Arcane-level character detail in faces and clothing. Flat color fills with painterly texture in shadows. Visible brushwork in backgrounds. NOT photorealistic — this is an animated film, every frame should look hand-crafted.
+{{style_directive}}
+
 COLOR PALETTE: Dark tech (#1a1a2e), Waymo teal (#00BFA5), emergency red (#FF1744), screen blue (#448AFF), money green (#69F0AE), asphalt grey (#37474F), clean white (#FFFFFF)
 
 SCENE: {{scene_image_prompt}}
@@ -18,10 +20,11 @@ FRAME PROGRESSION GUIDE:
 - Frames 7-9: Resolution. Reaction, realization, or anticipation of what comes next.
 
 REQUIREMENTS:
-- 1:1 square aspect ratio for the overall image
+- Output image MUST be exactly 1536x1536 pixels (square)
 - Clean 3x3 grid with NO gaps, borders, or gutters between frames
+- Each cell is exactly 512x512 pixels
 - All 9 frames must be the SAME scene with subtle sequential differences
-- Modern cinematic quality — think A24 dark comedy meets tech corporate
-- Bright California daylight (not noir!)
+- Animated illustration style — bold outlines, cel-shaded, NOT photorealistic
+- Bright California daylight
 - Characters must remain consistent across all 9 frames
 - No text, labels, numbers, watermarks, or UI elements

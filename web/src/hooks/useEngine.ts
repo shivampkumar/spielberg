@@ -2,57 +2,50 @@ import { useState, useCallback, useRef, useEffect } from "react";
 
 export type MacroFuture = "pivot" | "viral" | "lawsuit" | "spin" | "honest" | "failure";
 
-export interface SceneCharacter {
-  characterId: string;
-  mood: string;
-  action: string;
-  dialogue?: string;
-}
-
-export interface WorldState {
-  sessionId: string;
-  currentSceneId: string;
-  turnNumber: number;
-  macroFutureWeights: Record<MacroFuture, number>;
-  threatLevel: number;
-  emotionalTemperature: number;
-}
-
-export interface SceneUpdate {
+export interface SceneMetadata {
   sceneId: string;
-  tier: string;
-  imageUrl: string | null;
-  narration: string;
-  dialogue: SceneCharacter[];
-  transition: "cut" | "fade" | "dissolve" | "whip_pan" | "zoom";
-  durationMs: number;
-  worldState: Partial<WorldState>;
+  location: string;
+  characters: Array<{ characterId: string; mood: string }>;
+  gridUrl: string | null;
+  cutsceneUrl: string | null;
+  portraitUrls: Record<string, string>;
 }
 
-type ConnectionState = "disconnected" | "connecting" | "connected";
-
-export interface AmbientEvent {
+export interface SpeakingCharacter {
   characterId: string;
-  text: string;
-  id: number;
+  portraitUrl: string | null;
+}
+
+type ConnectionState = "disconnected" | "connecting" | "connected" | "live";
+
+const CHARACTER_PATTERNS: Record<string, RegExp> = {
+  waymo_ai: /waymo|the car|vehicle/i,
+  tiktoker: /zara|tiktoker|tiktok/i,
+  investor: /marcus|investor|chen/i,
+  founder: /you |your |founder/i,
+  narrator: /narrator/i,
+};
+
+function detectSpeaker(text: string): string | null {
+  for (const [id, pattern] of Object.entries(CHARACTER_PATTERNS)) {
+    if (pattern.test(text)) return id;
+  }
+  return null;
 }
 
 export function useEngine() {
   const [connectionState, setConnectionState] = useState<ConnectionState>("disconnected");
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  const [currentScene, setCurrentScene] = useState<SceneUpdate | null>(null);
-  const [worldState, setWorldState] = useState<WorldState | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [statusText, setStatusText] = useState("");
-  const [sceneHistory, setSceneHistory] = useState<SceneUpdate[]>([]);
   const [timerMs, setTimerMs] = useState<number | null>(null);
   const [timerLabel, setTimerLabel] = useState("");
-  const [ambientEvents, setAmbientEvents] = useState<AmbientEvent[]>([]);
-  const [reaction, setReaction] = useState<{ expression: string; emotion: string } | null>(null);
+  const [transcript, setTranscript] = useState<string[]>([]);
+  const [sceneMetadata, setSceneMetadata] = useState<SceneMetadata | null>(null);
+  const [speakingCharacter, setSpeakingCharacter] = useState<SpeakingCharacter | null>(null);
+  const [isGeminiSpeaking, setIsGeminiSpeaking] = useState(false);
+  const [errorText, setErrorText] = useState("");
 
   const wsRef = useRef<WebSocket | null>(null);
-  const onVoiceAudioRef = useRef<((audio: string, mime: string) => void) | null>(null);
-  const ambientIdRef = useRef(0);
+  const onAudioRef = useRef<((base64: string) => void) | null>(null);
+  const speakerTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const connect = useCallback(() => {
     const state = wsRef.current?.readyState;
@@ -67,7 +60,7 @@ export function useEngine() {
       setConnectionState("connected");
       ws.send(JSON.stringify({
         type: "start_session",
-        payload: { storyId: "noir-detective" },
+        payload: { storyId: "waymo-incident" },
       }));
     };
 
@@ -76,73 +69,81 @@ export function useEngine() {
 
       switch (msg.type) {
         case "session_started":
-          setSessionId(msg.payload.sessionId);
-          setWorldState(msg.payload.worldState);
           if (msg.payload.timerMs) setTimerMs(msg.payload.timerMs);
-          setStatusText("Setting the scene...");
           break;
 
-        case "scene_update":
-          setCurrentScene(msg.payload);
-          setSceneHistory((prev) => [...prev, msg.payload]);
-          if (msg.payload.worldState) {
-            setWorldState((prev) => prev ? { ...prev, ...msg.payload.worldState } : msg.payload.worldState);
+        case "live_ready":
+          setConnectionState("live");
+          break;
+
+        case "audio_response":
+          setIsGeminiSpeaking(true);
+          onAudioRef.current?.(msg.payload.audio);
+          break;
+
+        case "transcript": {
+          const text: string = msg.payload.text;
+          const clean = text.replace(/\[SCENE:\w+\]/g, "").trim();
+          if (clean) {
+            setTranscript((prev) => {
+              const last = prev[prev.length - 1];
+              // Accumulate chunks into the current line, space-separated
+              if (last !== undefined && !last.startsWith("▸")) {
+                const joined = last + (last.endsWith(" ") ? "" : " ") + clean;
+                // Break into a new line if current line gets too long
+                if (joined.length > 200) {
+                  return [...prev.slice(-4), clean];
+                }
+                return [...prev.slice(0, -1), joined];
+              }
+              return [...prev.slice(-4), clean];
+            });
+
+            // Detect who is speaking from the text
+            const speaker = detectSpeaker(clean);
+            if (speaker) {
+              const portraitUrl = sceneMetadata?.portraitUrls[speaker] || null;
+              setSpeakingCharacter({ characterId: speaker, portraitUrl });
+
+              if (speakerTimeoutRef.current) clearTimeout(speakerTimeoutRef.current);
+              speakerTimeoutRef.current = setTimeout(() => setSpeakingCharacter(null), 4000);
+            }
           }
-          setIsProcessing(false);
-          setStatusText("");
+          break;
+        }
+
+        case "turn_complete": {
+          // Start a fresh subtitle line after each AI turn
+          setTranscript((prev) => {
+            const last = prev[prev.length - 1];
+            if (!last || last.startsWith("▸")) return prev;
+            // Add separator so next chunk starts fresh
+            return [...prev.slice(-4), ""];
+          });
+          break;
+        }
+
+        case "scene_metadata":
+          setSceneMetadata(msg.payload);
           break;
 
         case "scene_preload":
-          setCurrentScene((prev) => {
-            if (prev && prev.sceneId === msg.payload.sceneId) {
-              return { ...prev, imageUrl: msg.payload.imageUrl };
-            }
-            return prev;
+          // Fallback: if no pre-gen grid, use live-generated image
+          setSceneMetadata((prev) => {
+            if (!prev) return prev;
+            if (prev.gridUrl) return prev;
+            return { ...prev, gridUrl: msg.payload.imageUrl };
           });
           break;
-
-        case "voice_audio":
-          onVoiceAudioRef.current?.(msg.payload.audio, msg.payload.mimeType);
-          break;
-
-        case "ambient_event": {
-          const eid = ++ambientIdRef.current;
-          const event: AmbientEvent = { characterId: msg.payload.characterId, text: msg.payload.text, id: eid };
-          setAmbientEvents((prev) => [...prev.slice(-4), event]);
-          if (msg.payload.voiceAudio) {
-            onVoiceAudioRef.current?.(msg.payload.voiceAudio, msg.payload.mimeType || "audio/mpeg");
-          }
-          setTimeout(() => {
-            setAmbientEvents((prev) => prev.filter((e) => e.id !== eid));
-          }, 8000);
-          break;
-        }
 
         case "timer_update":
           setTimerMs(msg.payload.remainingMs);
           setTimerLabel(msg.payload.label);
           break;
 
-        case "reaction_detected":
-          setReaction({ expression: msg.payload.expression, emotion: msg.payload.emotion });
-          setTimeout(() => setReaction(null), 3000);
-          break;
-
-        case "narration":
-          setStatusText(msg.payload.text);
-          break;
-
-        case "generation_status":
-          if (msg.payload.status === "transcribing") {
-            setStatusText("Hearing your words...");
-          } else if (msg.payload.status === "classifying") {
-            setStatusText("The director considers your move...");
-          }
-          break;
-
         case "error":
-          setStatusText(`Error: ${msg.payload.message}`);
-          setIsProcessing(false);
+          setErrorText(msg.payload.message);
+          setTimeout(() => setErrorText(""), 5000);
           break;
 
         case "pong":
@@ -150,54 +151,30 @@ export function useEngine() {
       }
     };
 
-    ws.onclose = () => {
-      setConnectionState("disconnected");
-      setStatusText("Connection lost. Refresh to reconnect.");
-    };
-
-    ws.onerror = () => {
-      setConnectionState("disconnected");
-    };
+    ws.onclose = () => setConnectionState("disconnected");
+    ws.onerror = () => setConnectionState("disconnected");
   }, []);
 
-  const sendAction = useCallback((text: string) => {
+  const sendAudioChunk = useCallback((base64Pcm: string) => {
+    if (wsRef.current?.readyState !== WebSocket.OPEN) return;
+    wsRef.current.send(JSON.stringify({ type: "audio_chunk", payload: { audio: base64Pcm } }));
+  }, []);
+
+  const sendText = useCallback((text: string) => {
     if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
-    if (isProcessing) return;
-
-    setIsProcessing(true);
-    setStatusText("Processing...");
-
-    wsRef.current.send(JSON.stringify({
-      type: "user_action",
-      payload: { text },
-    }));
-  }, [isProcessing]);
-
-  const sendVoiceInput = useCallback((audioBase64: string, mimeType: string = "audio/webm") => {
-    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
-    if (isProcessing) return;
-
-    setIsProcessing(true);
-    setStatusText("Listening to your voice...");
-
-    wsRef.current.send(JSON.stringify({
-      type: "voice_input",
-      payload: { audio: audioBase64, mimeType },
-    }));
-  }, [isProcessing]);
-
-  const disconnect = useCallback(() => {
-    if (wsRef.current) {
-      wsRef.current.onclose = null;
-      wsRef.current.close();
-      wsRef.current = null;
-    }
-    setConnectionState("disconnected");
+    setTranscript((prev) => [...prev.slice(-8), "▸ " + text]);
+    wsRef.current.send(JSON.stringify({ type: "user_action", payload: { text } }));
   }, []);
 
-  const setVoiceHandler = useCallback((handler: ((audio: string, mime: string) => void) | null) => {
-    onVoiceAudioRef.current = handler;
+  const setAudioHandler = useCallback((handler: ((base64: string) => void) | null) => {
+    onAudioRef.current = handler;
   }, []);
+
+  useEffect(() => {
+    if (!isGeminiSpeaking) return;
+    const timer = setTimeout(() => setIsGeminiSpeaking(false), 2000);
+    return () => clearTimeout(timer);
+  }, [isGeminiSpeaking]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -210,20 +187,16 @@ export function useEngine() {
 
   return {
     connectionState,
-    sessionId,
-    currentScene,
-    worldState,
-    isProcessing,
-    statusText,
-    sceneHistory,
-    connect,
-    disconnect,
-    sendAction,
-    sendVoiceInput,
-    setVoiceHandler,
     timerMs,
     timerLabel,
-    ambientEvents,
-    reaction,
+    transcript,
+    sceneMetadata,
+    speakingCharacter,
+    isGeminiSpeaking,
+    errorText,
+    connect,
+    sendAudioChunk,
+    sendText,
+    setAudioHandler,
   };
 }

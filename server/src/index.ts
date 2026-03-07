@@ -2,24 +2,90 @@ import express from "express";
 import { createServer } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import cors from "cors";
+import { readFileSync, existsSync } from "fs";
+import { resolve } from "path";
 import { config } from "./config.js";
-import {
-  createSession,
-  processUserAction,
-  getSessionScene,
-} from "./services/session-manager.js";
-import { getAssetStats } from "./services/asset-pipeline.js";
-import { generateVoice, transcribeAudio } from "./services/gemini.js";
-import { getCharacterVoiceId, getSceneAmbientEvents } from "./services/story-engine.js";
-import { OvershootSession } from "./services/overshoot.js";
+import { getAssetStats, requestSceneAssets, getSceneImage, precomputeBranches } from "./services/asset-pipeline.js";
+import { getScene, createInitialWorldState } from "./services/story-engine.js";
+import { GeminiLiveSession } from "./services/live-api.js";
 import type { ClientMessage, ServerMessage } from "../../shared/src/types.js";
+
+const ROOT = resolve(import.meta.dirname, "../..");
+const ASSETS_DIR = resolve(ROOT, "data/assets");
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Serve pre-generated assets as static files
+app.use("/assets", express.static(ASSETS_DIR));
+
 const server = createServer(app);
 const wss = new WebSocketServer({ server, path: "/ws" });
+
+// ─── Manifest ──────────────────────────────────────────────────────
+
+interface ManifestEntry {
+  sceneId?: string;
+  characterId?: string;
+  mood?: string;
+  type: "grid" | "portrait" | "cutscene";
+  path: string;
+  available: boolean;
+}
+
+interface Manifest {
+  generatedAt: string;
+  entries: ManifestEntry[];
+}
+
+let manifest: Manifest | null = null;
+
+function loadManifest() {
+  const manifestPath = resolve(ASSETS_DIR, "manifest.json");
+  if (existsSync(manifestPath)) {
+    try {
+      manifest = JSON.parse(readFileSync(manifestPath, "utf-8"));
+      const available = manifest!.entries.filter((e) => e.available).length;
+      console.log(`[assets] Manifest loaded: ${available}/${manifest!.entries.length} assets available`);
+    } catch {
+      console.warn("[assets] Failed to parse manifest.json");
+    }
+  } else {
+    console.warn("[assets] No manifest.json found — run 'npm run pregenerate' first");
+  }
+}
+
+function getSceneAssetUrls(sceneId: string): { gridUrl: string | null; cutsceneUrl: string | null } {
+  if (!manifest) return { gridUrl: null, cutsceneUrl: null };
+
+  const grid = manifest.entries.find((e) => e.type === "grid" && e.sceneId === sceneId && e.available);
+  const cutscene = manifest.entries.find((e) => e.type === "cutscene" && e.sceneId === sceneId && e.available);
+
+  return {
+    gridUrl: grid ? `/assets/${grid.path}` : null,
+    cutsceneUrl: cutscene ? `/assets/${cutscene.path}` : null,
+  };
+}
+
+function getPortraitUrls(sceneId: string): Record<string, string> {
+  if (!manifest) return {};
+  const scene = getScene(sceneId);
+  if (!scene) return {};
+
+  const urls: Record<string, string> = {};
+  for (const char of scene.characters) {
+    const portrait = manifest.entries.find(
+      (e) => e.type === "portrait" && e.characterId === char.characterId && e.mood === char.mood && e.available,
+    );
+    if (portrait) {
+      urls[char.characterId] = `/assets/${portrait.path}`;
+    }
+  }
+  return urls;
+}
+
+// ─── WebSocket ─────────────────────────────────────────────────────
 
 function send(ws: WebSocket, msg: ServerMessage) {
   if (ws.readyState === WebSocket.OPEN) {
@@ -27,94 +93,90 @@ function send(ws: WebSocket, msg: ServerMessage) {
   }
 }
 
-// ─── Per-Connection State ──────────────────────────────────────────
-
 interface ConnectionState {
-  sessionId: string | null;
+  live: GeminiLiveSession | null;
   timerStart: number | null;
-  ambientTimers: NodeJS.Timeout[];
   timerInterval: NodeJS.Timeout | null;
-  overshoot: OvershootSession | null;
-  currentSceneId: string | null;
+  imagePollers: NodeJS.Timeout[];
+  lastSceneId: string;
+}
+
+function sendSceneMetadata(ws: WebSocket, sceneId: string) {
+  const scene = getScene(sceneId);
+  if (!scene) return;
+
+  const { gridUrl, cutsceneUrl } = getSceneAssetUrls(sceneId);
+  const portraitUrls = getPortraitUrls(sceneId);
+
+  send(ws, {
+    type: "scene_metadata",
+    payload: {
+      sceneId,
+      location: scene.location,
+      characters: scene.characters.map((c) => ({ characterId: c.characterId, mood: c.mood })),
+      gridUrl,
+      cutsceneUrl,
+      portraitUrls,
+    },
+  });
 }
 
 wss.on("connection", (ws) => {
   const state: ConnectionState = {
-    sessionId: null,
+    live: null,
     timerStart: null,
-    ambientTimers: [],
     timerInterval: null,
-    overshoot: null,
-    currentSceneId: null,
+    imagePollers: [],
+    lastSceneId: "street_impact",
   };
   console.log("[ws] Client connected");
 
   function cleanup() {
-    state.ambientTimers.forEach(clearTimeout);
-    state.ambientTimers = [];
+    state.live?.disconnect();
     if (state.timerInterval) clearInterval(state.timerInterval);
-    state.overshoot?.stop();
-  }
-
-  function startAmbientEvents(sceneId: string) {
-    state.ambientTimers.forEach(clearTimeout);
-    state.ambientTimers = [];
-
-    const events = getSceneAmbientEvents(sceneId);
-    for (const event of events) {
-      const timer = setTimeout(async () => {
-        if (ws.readyState !== WebSocket.OPEN) return;
-        if (state.currentSceneId !== sceneId) return;
-
-        let voiceAudio: string | undefined;
-        const voiceId = config.voice.characterVoices[event.characterId];
-        if (voiceId && config.elevenLabsApiKey) {
-          const buf = await generateVoice(event.text, voiceId).catch(() => null);
-          if (buf) voiceAudio = buf.toString("base64");
-        }
-
-        send(ws, {
-          type: "ambient_event",
-          payload: {
-            characterId: event.characterId,
-            text: event.text,
-            voiceAudio,
-            mimeType: voiceAudio ? "audio/mpeg" : undefined,
-          },
-        });
-      }, event.delayMs);
-      state.ambientTimers.push(timer);
-    }
+    state.imagePollers.forEach(clearTimeout);
   }
 
   function startTimer() {
     state.timerStart = Date.now();
     state.timerInterval = setInterval(() => {
       if (!state.timerStart || ws.readyState !== WebSocket.OPEN) return;
-
-      const elapsed = Date.now() - state.timerStart;
-      const remaining = Math.max(0, config.timer.totalMs - elapsed);
-
-      send(ws, {
-        type: "timer_update",
-        payload: { remainingMs: remaining, label: "Ambulance arrives in" },
-      });
-
+      const remaining = Math.max(0, config.timer.totalMs - (Date.now() - state.timerStart));
+      send(ws, { type: "timer_update", payload: { remainingMs: remaining, label: "Ambulance arrives in" } });
       if (remaining <= 0 && state.timerInterval) {
         clearInterval(state.timerInterval);
-        // Force failure ending when timer runs out
-        if (state.sessionId) {
-          processUserAction(state.sessionId, "The ambulance arrives. Time's up.").then((result) => {
-            if (result) {
-              send(ws, {
-                type: "scene_update",
-                payload: { ...result.playback, worldState: result.worldState },
-              });
-            }
-          });
-        }
+        state.live?.sendText("The ambulance has arrived. Sirens blaring. Paramedics jumping out. Time is UP.");
       }
     }, 1000);
+  }
+
+  function handleSceneChange(sceneId: string) {
+    if (sceneId === state.lastSceneId) return;
+    state.lastSceneId = sceneId;
+    console.log(`[ws] Scene changed to: ${sceneId}`);
+
+    sendSceneMetadata(ws, sceneId);
+
+    // If no pre-gen grid exists, fall back to live generation
+    const { gridUrl } = getSceneAssetUrls(sceneId);
+    if (!gridUrl) {
+      requestSceneAssets(sceneId, 10);
+      const poller = setInterval(() => {
+        if (ws.readyState !== WebSocket.OPEN) { clearInterval(poller); return; }
+        const url = getSceneImage(sceneId);
+        if (url) {
+          send(ws, { type: "scene_preload", payload: { sceneId, imageUrl: url } });
+          clearInterval(poller);
+        }
+      }, 2000);
+      state.imagePollers.push(poller);
+      setTimeout(() => clearInterval(poller), 60000);
+    }
+
+    // Precompute branches for likely next scenes
+    const worldState = createInitialWorldState("precompute");
+    worldState.currentSceneId = sceneId;
+    precomputeBranches(worldState);
   }
 
   ws.on("message", async (raw) => {
@@ -123,154 +185,83 @@ wss.on("connection", (ws) => {
 
       switch (msg.type) {
         case "start_session": {
-          const session = createSession(msg.payload.storyId);
-          state.sessionId = session.id;
-          console.log(`[ws] Session started: ${session.id}`);
+          console.log("[ws] Starting live session...");
 
-          send(ws, {
-            type: "session_started",
-            payload: {
-              sessionId: session.id,
-              worldState: session.worldState,
-              timerMs: config.timer.totalMs,
-            },
+          const live = new GeminiLiveSession("street_impact");
+          state.live = live;
+
+          live.onEvent((event) => {
+            if (ws.readyState !== WebSocket.OPEN) return;
+
+            switch (event.type) {
+              case "audio":
+                if (event.audio) {
+                  send(ws, { type: "audio_response", payload: { audio: event.audio } });
+                }
+                break;
+
+              case "text":
+                if (event.text) {
+                  send(ws, { type: "transcript", payload: { text: event.text } });
+
+                  const sceneMatch = event.text.match(/\[SCENE:(\w+)\]/);
+                  if (sceneMatch) {
+                    handleSceneChange(sceneMatch[1]);
+                  }
+                }
+                break;
+
+              case "turn_complete":
+                send(ws, { type: "turn_complete", payload: {} });
+                break;
+
+              case "setup_complete":
+                send(ws, { type: "live_ready", payload: {} });
+                break;
+
+              case "error":
+                send(ws, { type: "error", payload: { message: event.error || "Live API error" } });
+                break;
+            }
           });
 
-          startTimer();
+          try {
+            await live.connect();
+            startTimer();
 
-          // Start Overshoot reaction detection if key exists
-          if (config.overshootApiKey) {
-            state.overshoot = new OvershootSession();
-            const livekit = await state.overshoot.start((reaction) => {
-              send(ws, {
-                type: "reaction_detected",
-                payload: reaction,
-              });
-            });
-            if (livekit) {
-              console.log(`[overshoot] LiveKit ready for session ${session.id}`);
-            }
-          }
-
-          const sceneData = getSessionScene(session.id);
-          if (sceneData?.scene) {
-            state.currentSceneId = sceneData.scene.id;
+            // Send initial scene metadata
+            sendSceneMetadata(ws, "street_impact");
 
             send(ws, {
-              type: "scene_update",
+              type: "session_started",
               payload: {
-                sceneId: sceneData.scene.id,
-                tier: "fallback_cutscene",
-                assetId: null,
-                imageUrl: null,
-                narration: sceneData.scene.description,
-                dialogue: sceneData.scene.characters.filter((c: any) => c.dialogue),
-                transition: "fade",
-                durationMs: config.playback.defaultSceneDurationMs,
-                worldState: sceneData.worldState,
+                sessionId: "live-" + Date.now(),
+                worldState: createInitialWorldState("live-" + Date.now()),
+                timerMs: config.timer.totalMs,
               },
             });
 
-            pollForImage(ws, session.id, sceneData.scene.id, 30);
-            startAmbientEvents(sceneData.scene.id);
-            voiceAllDialogue(ws, sceneData.scene.characters, sceneData.scene.id, sceneData.scene.description);
+            setTimeout(() => {
+              live.sendText("BEGIN. One sentence of narration — the car just hit him. Then the Waymo says one line. Then stop and wait.");
+            }, 500);
+
+          } catch (err) {
+            console.error("[ws] Failed to connect to Gemini Live:", err);
+            send(ws, { type: "error", payload: { message: "Failed to start live session. Check API key." } });
           }
+          break;
+        }
+
+        case "audio_chunk": {
+          state.live?.sendAudio(msg.payload.audio);
           break;
         }
 
         case "user_action": {
-          if (!state.sessionId) {
-            send(ws, { type: "error", payload: { message: "No active session" } });
-            return;
-          }
-
-          send(ws, {
-            type: "generation_status",
-            payload: { jobId: "intent", status: "classifying", progress: 0.2 },
-          });
-
-          const result = await processUserAction(state.sessionId, msg.payload.text);
-
-          if (!result) {
-            send(ws, { type: "error", payload: { message: "Could not process action" } });
-            return;
-          }
-
-          state.currentSceneId = result.playback.sceneId;
-
-          send(ws, {
-            type: "scene_update",
-            payload: {
-              ...result.playback,
-              worldState: result.worldState,
-            },
-          });
-
-          if (!result.playback.imageUrl) {
-            pollForImage(ws, state.sessionId, result.playback.sceneId, 20);
-          }
-
-          startAmbientEvents(result.playback.sceneId);
-
-          const nextSceneData = getSessionScene(state.sessionId);
-          if (nextSceneData?.scene) {
-            voiceAllDialogue(ws, nextSceneData.scene.characters, result.playback.sceneId, result.playback.narration);
-          }
-          break;
-        }
-
-        case "voice_input": {
-          if (!state.sessionId) {
-            send(ws, { type: "error", payload: { message: "No active session" } });
-            return;
-          }
-
-          send(ws, {
-            type: "generation_status",
-            payload: { jobId: "voice", status: "transcribing", progress: 0.1 },
-          });
-
-          const transcription = await transcribeAudio(
-            msg.payload.audio,
-            msg.payload.mimeType || "audio/webm",
-          );
-
-          send(ws, {
-            type: "narration",
-            payload: { text: `You said: "${transcription}"` },
-          });
-
-          send(ws, {
-            type: "generation_status",
-            payload: { jobId: "intent", status: "classifying", progress: 0.3 },
-          });
-
-          const voiceResult = await processUserAction(state.sessionId, transcription);
-
-          if (!voiceResult) {
-            send(ws, { type: "error", payload: { message: "Could not process voice action" } });
-            return;
-          }
-
-          state.currentSceneId = voiceResult.playback.sceneId;
-
-          send(ws, {
-            type: "scene_update",
-            payload: {
-              ...voiceResult.playback,
-              worldState: voiceResult.worldState,
-            },
-          });
-
-          if (!voiceResult.playback.imageUrl) {
-            pollForImage(ws, state.sessionId, voiceResult.playback.sceneId, 20);
-          }
-
-          startAmbientEvents(voiceResult.playback.sceneId);
-
-          const voiceSceneData = getSessionScene(state.sessionId);
-          if (voiceSceneData?.scene) {
-            voiceAllDialogue(ws, voiceSceneData.scene.characters, voiceResult.playback.sceneId, voiceResult.playback.narration);
+          if (state.live?.isConnected) {
+            state.live.sendText(msg.payload.text);
+          } else {
+            send(ws, { type: "error", payload: { message: "Live session not connected" } });
           }
           break;
         }
@@ -282,10 +273,7 @@ wss.on("connection", (ws) => {
       }
     } catch (err) {
       console.error("[ws] Error:", err instanceof Error ? err.message : err);
-      send(ws, {
-        type: "error",
-        payload: { message: err instanceof Error ? err.message : "Unknown error" },
-      });
+      send(ws, { type: "error", payload: { message: err instanceof Error ? err.message : "Unknown error" } });
     }
   });
 
@@ -294,6 +282,7 @@ wss.on("connection", (ws) => {
     cleanup();
   });
 });
+
 
 // ─── Voice All Dialogue ─────────────────────────────────────────────
 
@@ -365,32 +354,18 @@ app.get("/api/health", (_req, res) => {
     status: "ok",
     models: config.models,
     stats: getAssetStats(),
-    overshoot: !!config.overshootApiKey,
+    pregenerated: manifest ? manifest.entries.filter((e) => e.available).length : 0,
   });
-});
-
-app.get("/api/stats", (_req, res) => {
-  res.json(getAssetStats());
-});
-
-app.post("/api/tts", async (req, res) => {
-  const { text, voiceId } = req.body;
-  if (!text) return res.status(400).json({ error: "text required" });
-
-  const audio = await generateVoice(text, voiceId);
-  if (!audio) return res.status(500).json({ error: "voice generation failed" });
-
-  res.set("Content-Type", "audio/mpeg");
-  res.send(audio);
 });
 
 // ─── Start ─────────────────────────────────────────────────────────
 
+loadManifest();
+
 server.listen(config.port, () => {
   console.log(`Spielberg server on http://localhost:${config.port}`);
   console.log(`WebSocket on ws://localhost:${config.port}/ws`);
-  console.log(`Models: ${JSON.stringify(config.models)}`);
-  console.log(`Voice: ${config.elevenLabsApiKey ? "ElevenLabs enabled" : "disabled"}`);
-  console.log(`Overshoot: ${config.overshootApiKey ? "enabled" : "disabled"}`);
+  console.log(`Live model: ${config.models.live}`);
   console.log(`Timer: ${config.timer.totalMs / 1000}s`);
+  console.log(`Assets: ${ASSETS_DIR}`);
 });

@@ -1,46 +1,181 @@
 import WebSocket from "ws";
 import { config } from "../config.js";
+import { readFileSync } from "fs";
+import { resolve } from "path";
 
 const LIVE_API_URL = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${config.googleApiKey}`;
 
-/**
- * Gemini Live API session for real-time voice/vision interaction.
- * Handles bidirectional audio/video streaming via WebSocket.
- */
+const worldBible = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, "../../../data/world-bible.json"), "utf-8"),
+);
+
+const storyData = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, "../../../data/story-graphs/waymo-incident.json"), "utf-8"),
+);
+
+function buildSystemPrompt(sceneId: string): string {
+  const scene = storyData.scenes[sceneId];
+  const chars = worldBible.characters;
+
+  const charDescriptions = chars
+    .filter((c: any) => c.role !== "protagonist")
+    .map((c: any) => `• ${c.name.toUpperCase()} (${c.id}): ${c.personality} Voice style: ${c.voiceStyle}`)
+    .join("\n");
+
+  const allSceneNames = Object.keys(storyData.scenes).join(", ");
+
+  const endings = Object.entries(storyData.scenes)
+    .filter(([, s]: any) => (s as any).isTerminal)
+    .map(([id, s]: any) => `• ${id}: ${(s as any).dramaticGoal}`)
+    .join("\n");
+
+  return `You are the AI director, narrator, and ALL characters in "Series A-ccident" — a live interactive dark comedy film. You speak everything out loud. This is a LIVE PERFORMANCE.
+
+THE SITUATION:
+A Silicon Valley startup founder just got hit by a Waymo self-driving car while pitching investors on the phone. He's lying on the asphalt. His phone is still recording the investor call. A TikToker is filming. He has 3 minutes before the ambulance arrives.
+
+YOU ARE THE WORLD. You play:
+${charDescriptions}
+
+The listener IS the founder. When they speak, they're speaking as the founder. React to them naturally.
+
+CURRENT SCENE: ${scene?.description || "Opening scene."}
+LOCATION: ${scene?.location || "San Francisco street"}
+CHARACTERS HERE: ${scene?.characters?.map((c: any) => c.characterId).join(", ") || "waymo_ai, tiktoker"}
+
+VOICE GUIDE — each character has a completely different vocal delivery. COMMIT to these:
+
+NARRATOR: Deep, slow, sardonic baritone. Long pauses between phrases. Like Werner Herzog narrating a nature documentary about idiots. Speak... like... this. With weight.
+
+WAYMO AI: Flat, toneless, medium pitch. No inflection at all. Every word exactly the same volume. Say things that should be alarming in the most boring possible way. Monotone. Robotic. Never speeds up.
+
+ZARA (TikToker): Fast, high energy, slightly nasal, upward inflections on every sentence? Like everything is a question? Lots of filler sounds. "No because—" "Wait wait wait—" "Oh my god literally—"
+
+MARCUS (Investor): Quiet, measured, lower pitch. Speaks slowly like every word costs money. Long silences before responding. Cold. Never surprised. One sentence, then done.
+
+HOW TO PERFORM:
+- **STRICT TURN LIMIT: MAX 2 sentences per turn. Then STOP. WAIT for them to respond.**
+- Always announce the character speaking: "The Waymo:" or "Zara:" then deliver in their voice.
+- **DO NOT monologue.** Drop your line. Then silence. Let the player react.
+- React to EXACTLY what they say. If weird, go weirder. This is improv comedy.
+- NEVER fill silence with narration. The silence is part of the scene.
+
+THE STORY ARC:
+1. EXPLORATION: Let them interact with the scene (phone, Waymo, TikToker, crowd)
+2. REVERSAL: Eventually reveal the Waymo's decision log — it predicted the founder would "pivot" with 97.3% probability because startup founders always pivot. That's why it didn't brake.
+3. ESCALATION: Investors hear the crash, video goes viral, Waymo uploading logs
+4. ENDING: Guide toward one of four endings based on their choices:
+${endings}
+
+SCENE TRANSITIONS:
+When the conversation naturally moves to a new scene, say exactly: [SCENE:scene_id]
+Valid scenes: ${allSceneNames}
+Only transition when it makes narrative sense. Don't rush.
+
+CRITICAL RULES:
+- NEVER break character. You ARE the world.
+- NEVER mention you're an AI, a language model, or that this is a game.
+- NEVER refuse to play a character or say you can't do something.
+- If they try something the story doesn't cover, improvise! Stay in the world.
+- Keep the 3-minute urgency. Occasionally remind them the ambulance is coming.
+- Start performing NOW. Set the scene. Describe what just happened. The car just hit them.`;
+}
+
+export type LiveEventType = "audio" | "text" | "turn_complete" | "setup_complete" | "error" | "closed";
+
+interface LiveEvent {
+  type: LiveEventType;
+  audio?: string;
+  text?: string;
+  error?: string;
+}
+
+type LiveEventHandler = (event: LiveEvent) => void;
+
 export class GeminiLiveSession {
   private ws: WebSocket | null = null;
   private setupDone = false;
+  private currentSceneId: string;
+  private handler: LiveEventHandler | null = null;
+  private textBuffer = "";
 
-  onAudio: ((audioBase64: string) => void) | null = null;
-  onText: ((text: string) => void) | null = null;
-  onError: ((error: string) => void) | null = null;
-  onTurnComplete: (() => void) | null = null;
+  constructor(sceneId: string = "street_impact") {
+    this.currentSceneId = sceneId;
+  }
+
+  get isConnected(): boolean {
+    return this.ws?.readyState === WebSocket.OPEN && this.setupDone;
+  }
+
+  get sceneId(): string {
+    return this.currentSceneId;
+  }
+
+  onEvent(handler: LiveEventHandler) {
+    this.handler = handler;
+  }
+
+  private emit(event: LiveEvent) {
+    this.handler?.(event);
+  }
 
   async connect(): Promise<void> {
     return new Promise((resolve, reject) => {
+      console.log("[live] Connecting to Gemini Live API...");
       this.ws = new WebSocket(LIVE_API_URL);
 
       this.ws.on("open", () => {
+        console.log("[live] WebSocket open, sending setup...");
         this.sendSetup();
-        resolve();
       });
 
       this.ws.on("message", (data) => {
         try {
           const msg = JSON.parse(data.toString());
-          this.handleMessage(msg);
-        } catch (e) {
-          // Binary audio frame
+
+          if (msg.setupComplete) {
+            this.setupDone = true;
+            console.log("[live] Setup complete — Gemini is ready to perform");
+            this.emit({ type: "setup_complete" });
+            resolve();
+            return;
+          }
+
+          if (msg.serverContent) {
+            const parts = msg.serverContent.modelTurn?.parts || [];
+            for (const part of parts) {
+              if (part.inlineData?.mimeType?.startsWith("audio/")) {
+                this.emit({ type: "audio", audio: part.inlineData.data });
+              }
+            }
+
+            if (msg.serverContent.outputTranscription?.text) {
+              const text = msg.serverContent.outputTranscription.text;
+              this.textBuffer += text;
+              this.emit({ type: "text", text });
+              this.checkForSceneTransition(text);
+            }
+
+            if (msg.serverContent.turnComplete) {
+              this.emit({ type: "turn_complete" });
+              this.textBuffer = "";
+            }
+          }
+        } catch {
+          // binary frame or parse error
         }
       });
 
       this.ws.on("error", (err) => {
-        this.onError?.(err.message);
+        console.error("[live] Error:", err.message);
+        this.emit({ type: "error", error: err.message });
         reject(err);
       });
 
-      this.ws.on("close", () => {
+      this.ws.on("close", (code, reason) => {
+        console.log(`[live] Closed: ${code} ${reason.toString()}`);
         this.setupDone = false;
+        this.emit({ type: "closed" });
       });
     });
   }
@@ -48,52 +183,37 @@ export class GeminiLiveSession {
   private sendSetup() {
     if (!this.ws) return;
 
-    const setup = {
+    const prompt = buildSystemPrompt(this.currentSceneId);
+
+    this.ws.send(JSON.stringify({
       setup: {
         model: `models/${config.models.live}`,
         generationConfig: {
-          responseModalities: ["AUDIO", "TEXT"],
+          responseModalities: ["AUDIO"],
           speechConfig: {
             voiceConfig: {
               prebuiltVoiceConfig: {
-                voiceName: "Charon",
+                voiceName: "Puck",
               },
             },
           },
         },
+        outputAudioTranscription: {},
         systemInstruction: {
-          parts: [{
-            text: "You are a noir narrator. Speak in short, clipped sentences with a world-weary tone. You narrate the protagonist's actions and inner thoughts in a Chinatown detective thriller. Keep responses under 3 sentences.",
-          }],
+          parts: [{ text: prompt }],
         },
       },
-    };
-
-    this.ws.send(JSON.stringify(setup));
-    this.setupDone = true;
+    }));
   }
 
-  sendAudio(audioBase64: string) {
+  sendAudio(pcmBase64: string) {
     if (!this.ws || !this.setupDone) return;
 
     this.ws.send(JSON.stringify({
       realtimeInput: {
         mediaChunks: [{
           mimeType: "audio/pcm;rate=16000",
-          data: audioBase64,
-        }],
-      },
-    }));
-  }
-
-  sendImage(imageBase64: string, mimeType = "image/jpeg") {
-    if (!this.ws || !this.setupDone) return;
-
-    this.ws.send(JSON.stringify({
-      realtimeInput: {
-        mediaChunks: [{
-          mimeType,
-          data: imageBase64,
+          data: pcmBase64,
         }],
       },
     }));
@@ -102,36 +222,23 @@ export class GeminiLiveSession {
   sendText(text: string) {
     if (!this.ws || !this.setupDone) return;
 
+    console.log(`[live] User text: "${text}"`);
     this.ws.send(JSON.stringify({
       clientContent: {
-        turns: [{
-          role: "user",
-          parts: [{ text }],
-        }],
+        turns: [{ role: "user", parts: [{ text }] }],
         turnComplete: true,
       },
     }));
   }
 
-  private handleMessage(msg: any) {
-    if (msg.serverContent) {
-      const parts = msg.serverContent.modelTurn?.parts || [];
-      for (const part of parts) {
-        if (part.text) {
-          this.onText?.(part.text);
-        }
-        if (part.inlineData?.mimeType?.startsWith("audio/")) {
-          this.onAudio?.(part.inlineData.data);
-        }
+  private checkForSceneTransition(text: string) {
+    const match = text.match(/\[SCENE:(\w+)\]/);
+    if (match) {
+      const newSceneId = match[1];
+      if (storyData.scenes[newSceneId]) {
+        console.log(`[live] Scene transition: ${this.currentSceneId} → ${newSceneId}`);
+        this.currentSceneId = newSceneId;
       }
-
-      if (msg.serverContent.turnComplete) {
-        this.onTurnComplete?.();
-      }
-    }
-
-    if (msg.setupComplete) {
-      console.log("[live-api] Setup complete");
     }
   }
 
@@ -139,9 +246,5 @@ export class GeminiLiveSession {
     this.ws?.close();
     this.ws = null;
     this.setupDone = false;
-  }
-
-  get isConnected(): boolean {
-    return this.ws?.readyState === WebSocket.OPEN && this.setupDone;
   }
 }

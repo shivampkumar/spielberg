@@ -9,19 +9,20 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
-    "shared": "*",
+    "@google/genai": "^1.44.0",
     "@google/generative-ai": "latest",
-    "express": "^5.0.1",
-    "ws": "^8.18.0",
-    "dotenv": "^16.4.7",
     "cors": "^2.8.5",
-    "uuid": "^11.1.0"
+    "dotenv": "^16.4.7",
+    "express": "^5.0.1",
+    "shared": "*",
+    "uuid": "^11.1.0",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
-    "@types/express": "^5.0.0",
-    "@types/ws": "^8.5.14",
     "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
     "@types/uuid": "^10.0.0",
+    "@types/ws": "^8.5.14",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3"
   }

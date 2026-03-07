@@ -187,6 +187,7 @@ export interface PlaybackDecision {
 export type ClientMessage =
   | { type: "user_action"; payload: { text: string } }
   | { type: "start_session"; payload: { storyId: string } }
+  | { type: "audio_chunk"; payload: { audio: string } }
   | { type: "voice_input"; payload: { audio: string; mimeType: string } }
   | { type: "camera_frame"; payload: { image: string; mimeType: string } }
   | { type: "ping" };
@@ -195,11 +196,16 @@ export type ServerMessage =
   | { type: "scene_update"; payload: PlaybackDecision & { worldState: Partial<WorldState> } }
   | { type: "scene_preload"; payload: { sceneId: string; imageUrl: string } }
   | { type: "narration"; payload: { text: string; character?: string } }
+  | { type: "audio_response"; payload: { audio: string } }
+  | { type: "transcript"; payload: { text: string } }
+  | { type: "live_ready"; payload: {} }
+  | { type: "scene_metadata"; payload: { sceneId: string; location: string; characters: Array<{ characterId: string; mood: string }>; gridUrl: string | null; cutsceneUrl: string | null; portraitUrls: Record<string, string> } }
   | { type: "voice_audio"; payload: { sceneId: string; characterId?: string; audio: string; mimeType: string } }
   | { type: "ambient_event"; payload: { characterId: string; text: string; voiceAudio?: string; mimeType?: string } }
   | { type: "timer_update"; payload: { remainingMs: number; label: string } }
   | { type: "reaction_detected"; payload: { expression: string; emotion: string; intensity: number } }
   | { type: "generation_status"; payload: { jobId: string; status: string; progress?: number } }
   | { type: "error"; payload: { message: string } }
+  | { type: "turn_complete"; payload: {} }
   | { type: "session_started"; payload: { sessionId: string; worldState: WorldState; timerMs: number } }
   | { type: "pong" };

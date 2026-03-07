@@ -1,28 +1,32 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import type { SceneUpdate } from "../hooks/useEngine";
 
 const GRID_SIZE = 3;
-const FRAME_COUNT = GRID_SIZE * GRID_SIZE;
-const FRAME_RATE_MS = 180; // ~5.5fps — Spider-Verse held-frame feel
+const FRAME_RATE_MS = 180;
 
 interface Props {
-  scene: SceneUpdate | null;
-  previousScene: SceneUpdate | null;
+  gridUrl: string | null;
+  cutsceneUrl: string | null;
+  sceneId: string;
+  location: string;
 }
 
-export function CinematicPlayer({ scene, previousScene }: Props) {
+export function CinematicPlayer({ gridUrl, cutsceneUrl, sceneId, location }: Props) {
   const [frames, setFrames] = useState<string[]>([]);
   const [currentFrameIdx, setCurrentFrameIdx] = useState(0);
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [prevFrames, setPrevFrames] = useState<string[]>([]);
+  const [animationDone, setAnimationDone] = useState(false);
+  const [showCutscene, setShowCutscene] = useState(false);
+  const [showLocationCard, setShowLocationCard] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const animRef = useRef<number | null>(null);
   const lastFrameTime = useRef(0);
+  const prevSceneId = useRef(sceneId);
 
   const splitGridIntoFrames = useCallback(
-    async (dataUrl: string): Promise<string[]> => {
+    async (url: string): Promise<string[]> => {
       return new Promise((resolve) => {
         const img = new Image();
+        img.crossOrigin = "anonymous";
         img.onload = () => {
           const canvas = canvasRef.current || document.createElement("canvas");
           const fw = Math.floor(img.width / GRID_SIZE);
@@ -41,43 +45,50 @@ export function CinematicPlayer({ scene, previousScene }: Props) {
           }
           resolve(result);
         };
-        img.onerror = () => resolve([dataUrl]);
-        img.src = dataUrl;
+        img.onerror = () => resolve([url]);
+        img.src = url;
       });
     },
     [],
   );
 
-  // When scene image arrives, split it into frames
+  // Scene transition: show cutscene or location card
   useEffect(() => {
-    if (!scene?.imageUrl) {
-      setFrames([]);
-      return;
+    if (sceneId === prevSceneId.current) return;
+    prevSceneId.current = sceneId;
+
+    setFrames([]);
+    setCurrentFrameIdx(0);
+    setAnimationDone(false);
+
+    if (cutsceneUrl) {
+      setShowCutscene(true);
+      setShowLocationCard(false);
+    } else {
+      setShowCutscene(false);
+      setShowLocationCard(true);
+      setTimeout(() => setShowLocationCard(false), 2500);
     }
+  }, [sceneId, cutsceneUrl]);
+
+  // Load grid image and split into frames
+  useEffect(() => {
+    if (!gridUrl) return;
 
     let cancelled = false;
-    splitGridIntoFrames(scene.imageUrl).then((newFrames) => {
+    splitGridIntoFrames(gridUrl).then((newFrames) => {
       if (cancelled) return;
-
-      if (frames.length > 0) {
-        setPrevFrames(frames);
-        setIsTransitioning(true);
-        setTimeout(() => {
-          setIsTransitioning(false);
-          setPrevFrames([]);
-        }, getTransitionDuration(scene.transition));
-      }
-
       setFrames(newFrames);
       setCurrentFrameIdx(0);
+      setAnimationDone(false);
     });
 
     return () => { cancelled = true; };
-  }, [scene?.sceneId, scene?.imageUrl]);
+  }, [gridUrl, splitGridIntoFrames]);
 
-  // Animate through frames at low fps
+  // Animate: play frames 1→9 once, then HOLD on frame 9
   useEffect(() => {
-    if (frames.length <= 1) return;
+    if (frames.length <= 1 || animationDone) return;
 
     let running = true;
     const animate = (time: number) => {
@@ -87,13 +98,17 @@ export function CinematicPlayer({ scene, previousScene }: Props) {
         lastFrameTime.current = time;
         setCurrentFrameIdx((prev) => {
           const next = prev + 1;
-          // Loop: play forward then hold on last frame briefly, then restart
-          if (next >= frames.length) return 0;
+          if (next >= frames.length) {
+            setAnimationDone(true);
+            return prev; // Hold on last frame
+          }
           return next;
         });
       }
 
-      animRef.current = requestAnimationFrame(animate);
+      if (!animationDone) {
+        animRef.current = requestAnimationFrame(animate);
+      }
     };
 
     animRef.current = requestAnimationFrame(animate);
@@ -101,68 +116,65 @@ export function CinematicPlayer({ scene, previousScene }: Props) {
       running = false;
       if (animRef.current) cancelAnimationFrame(animRef.current);
     };
-  }, [frames]);
+  }, [frames, animationDone]);
 
-  if (!scene) {
-    return (
-      <div className="cinema-player cinema-player--empty">
-        <div className="cinema-vignette" />
-        <div className="cinema-grain" />
-      </div>
-    );
-  }
+  // Handle cutscene video end
+  const handleVideoEnd = useCallback(() => {
+    setShowCutscene(false);
+  }, []);
 
   const currentFrame = frames[currentFrameIdx] || null;
-  const prevFrame = prevFrames.length > 0 ? prevFrames[Math.min(currentFrameIdx, prevFrames.length - 1)] : null;
-  const transitionClass = isTransitioning ? `cinema-transition--${scene.transition}` : "";
 
   return (
     <div className="cinema-player">
       <canvas ref={canvasRef} style={{ display: "none" }} />
 
-      {/* Previous scene frame (behind, for transitions) */}
-      {prevFrame && isTransitioning && (
-        <div className="cinema-frame cinema-frame--prev">
-          <img src={prevFrame} alt="" />
+      {/* Cutscene video layer */}
+      {showCutscene && cutsceneUrl && (
+        <div className="cinema-cutscene">
+          <video
+            ref={videoRef}
+            src={cutsceneUrl}
+            autoPlay
+            muted={false}
+            playsInline
+            onEnded={handleVideoEnd}
+            onError={handleVideoEnd}
+            className="cinema-cutscene-video"
+          />
         </div>
       )}
 
-      {/* Current frame */}
-      {currentFrame ? (
-        <div className={`cinema-frame cinema-frame--current ${transitionClass}`}>
+      {/* Location card transition */}
+      {showLocationCard && location && (
+        <div className="cinema-location-card">
+          <span className="cinema-location-text">{location}</span>
+        </div>
+      )}
+
+      {/* Grid frame */}
+      {currentFrame && !showCutscene ? (
+        <div className="cinema-frame cinema-frame--current">
           <img src={currentFrame} alt="" />
         </div>
-      ) : (
+      ) : !showCutscene ? (
         <div className="cinema-frame cinema-frame--placeholder">
-          <div className="cinema-placeholder-text">
-            <div className="cinema-loading-pulse" />
-            <span>Generating scene...</span>
+          <div className="cinema-placeholder-inner">
+            <div className="cinema-placeholder-scanlines" />
+            <div className="cinema-placeholder-label">
+              <span className="cinema-placeholder-icon">◈</span>
+              <span className="cinema-placeholder-text">GENERATING SCENE</span>
+              <span className="cinema-placeholder-dots">
+                <span>.</span><span>.</span><span>.</span>
+              </span>
+            </div>
+            <div className="cinema-placeholder-location">{location}</div>
           </div>
         </div>
-      )}
-
-      {/* Frame counter (subtle) */}
-      {frames.length > 1 && (
-        <div className="cinema-frame-counter">
-          {currentFrameIdx + 1}/{frames.length}
-        </div>
-      )}
+      ) : null}
 
       <div className="cinema-vignette" />
       <div className="cinema-grain" />
-      <div className="cinema-letterbox cinema-letterbox--top" />
-      <div className="cinema-letterbox cinema-letterbox--bottom" />
     </div>
   );
-}
-
-function getTransitionDuration(transition: string): number {
-  switch (transition) {
-    case "cut": return 100;
-    case "fade": return 1500;
-    case "dissolve": return 2000;
-    case "whip_pan": return 400;
-    case "zoom": return 800;
-    default: return 1000;
-  }
 }

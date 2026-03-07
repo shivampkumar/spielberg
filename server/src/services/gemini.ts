@@ -308,6 +308,44 @@ export async function transcribeAudio(
   );
 }
 
+// ─── Video Generation (Veo3) ────────────────────────────────────────
+
+import { GoogleGenAI } from "@google/genai";
+
+const genAINew = new GoogleGenAI({ apiKey: config.googleApiKey });
+
+export async function generateVideo(
+  prompt: string,
+  outputPath: string,
+): Promise<string | null> {
+  try {
+    console.log(`[veo] Starting video generation...`);
+    let operation = await genAINew.models.generateVideos({
+      model: config.models.video,
+      prompt,
+    });
+
+    while (!operation.done) {
+      console.log("[veo] Waiting for video generation...");
+      await sleep(10_000);
+      operation = await genAINew.operations.getVideosOperation({ operation });
+    }
+
+    const video = operation.response?.generatedVideos?.[0]?.video;
+    if (!video) {
+      console.warn("[veo] No video in response");
+      return null;
+    }
+
+    await genAINew.files.download({ file: video, downloadPath: outputPath });
+    console.log(`[veo] Video saved to ${outputPath}`);
+    return outputPath;
+  } catch (error: any) {
+    console.error(`[veo] Video generation failed:`, error?.message || error);
+    return null;
+  }
+}
+
 // ─── Voice Generation (ElevenLabs) ─────────────────────────────────
 
 const ELEVENLABS_MAX_RETRIES = 2;

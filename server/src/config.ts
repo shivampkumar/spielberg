@@ -13,7 +13,7 @@ export const config = {
     narrator: "gemini-3-flash-preview",
     imageGen: "gemini-3.1-flash-image-preview",
     imageGenFallback: "gemini-2.5-flash-image",
-    live: "gemini-2.5-flash-native-audio-latest",
+    live: "gemini-2.5-flash-native-audio-preview-12-2025",
     video: "veo-3.0-fast-generate-001",
     videoHero: "veo-3.1-generate-preview",
   },
