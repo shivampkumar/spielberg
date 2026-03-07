@@ -55,7 +55,8 @@ export function useEngine() {
   const ambientIdRef = useRef(0);
 
   const connect = useCallback(() => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) return;
+    const state = wsRef.current?.readyState;
+    if (state === WebSocket.OPEN || state === WebSocket.CONNECTING) return;
 
     setConnectionState("connecting");
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -185,6 +186,15 @@ export function useEngine() {
     }));
   }, [isProcessing]);
 
+  const disconnect = useCallback(() => {
+    if (wsRef.current) {
+      wsRef.current.onclose = null;
+      wsRef.current.close();
+      wsRef.current = null;
+    }
+    setConnectionState("disconnected");
+  }, []);
+
   const setVoiceHandler = useCallback((handler: ((audio: string, mime: string) => void) | null) => {
     onVoiceAudioRef.current = handler;
   }, []);
@@ -207,6 +217,7 @@ export function useEngine() {
     statusText,
     sceneHistory,
     connect,
+    disconnect,
     sendAction,
     sendVoiceInput,
     setVoiceHandler,

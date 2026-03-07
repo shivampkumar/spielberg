@@ -15,6 +15,7 @@ export default function App() {
     statusText,
     sceneHistory,
     connect,
+    disconnect,
     sendAction,
     sendVoiceInput,
     setVoiceHandler,
@@ -35,7 +36,8 @@ export default function App() {
 
   useEffect(() => {
     connect();
-  }, [connect]);
+    return () => disconnect();
+  }, [connect, disconnect]);
 
   const previousScene = useMemo(() => {
     if (sceneHistory.length < 2) return null;
