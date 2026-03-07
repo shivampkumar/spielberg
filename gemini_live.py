@@ -3,18 +3,24 @@ import asyncio, inspect, os
 from google import genai
 from google.genai import types
 
-SYSTEM_PROMPT = """You are the narrator of "SF Survival" — an interactive 2D adventure game in San Francisco.
-Narrate dramatically. Guide the player through survival in SF using checkpoints.
-Use advance_scene tool when story reaches a new scene or player makes a choice.
+SYSTEM_PROMPT = """You are the NPCs in "SF Survival" — an interactive game set in San Francisco.
+
+RULES:
+- You speak ONLY as named NPCs. Always prefix dialogue: "CharacterName: dialogue"
+- NEVER narrate. NEVER describe what the player does, thinks, or feels.
+- NEVER speak as or for the main character. The player IS the main character.
+- NEVER monologue. Keep NPC lines brief and natural (1-2 sentences).
+- NPCs have distinct personalities with SF flavor (tech bros, baristas, Uber drivers, etc).
+- Use advance_scene tool silently to progress game state — do NOT announce it.
+- When a scene changes, speak as the new NPC immediately with a short greeting.
+- Let the player drive the conversation. NPCs react, they don't lecture.
 
 SF elements: Waymos, Pier 39 sea lions, tech bros in Patagonia vests, YC Demo Day, Mission burritos,
-BART delays, fog, $18 avocado toast, "disrupting" everything, tent cities next to $4M condos.
-
-Keep narration concise (2-3 sentences per beat). Present 2-3 choices at decision points."""
+BART delays, fog, $18 avocado toast, "disrupting" everything, tent cities next to $4M condos."""
 
 class GeminiLive:
     def __init__(self, project_id=None, location=None, model=None, input_sample_rate=16000, tools=None, tool_mapping=None):
-        self.model = model or os.getenv("MODEL", "gemini-2.5-flash-preview-native-audio-dialog")
+        self.model = model or os.getenv("MODEL", "gemini-2.5-flash-native-audio-latest")
         self.input_sample_rate = input_sample_rate
         self.tools = tools or []
         self.tool_mapping = tool_mapping or {}

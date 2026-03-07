@@ -1,21 +1,34 @@
-"""Scene image generation via NanoBanana API."""
-import os, httpx, logging
+"""Scene image generation via Gemini API."""
+import base64, os, logging
+from google import genai
+from google.genai import types
+
 logger = logging.getLogger(__name__)
 
+_client = None
+def _get_client():
+    global _client
+    if _client is None:
+        _client = genai.Client(api_key=os.getenv("GOOGLE_API_KEY"))
+    return _client
+
 async def generate_scene_image(prompt, style_prefix="pixel art, 2D game style, vibrant colors, "):
-    api_key = os.getenv("NANOBANANA_API_KEY")
-    if not api_key:
-        return {"error": "No API key", "prompt": prompt}
     full_prompt = f"{style_prefix}{prompt}"
     try:
-        async with httpx.AsyncClient(timeout=30) as client:
-            resp = await client.post("https://api.nanobananaapi.ai/v1/generate",
-                headers={"Authorization": f"Bearer {api_key}"},
-                json={"prompt": full_prompt, "model": "nano-banana-2", "size": "1024x1024"})
-            resp.raise_for_status()
-            data = resp.json()
-            image_data = data.get("image") or data.get("data", [{}])[0].get("b64_json", "")
-            return {"image_base64": image_data, "prompt": full_prompt}
+        client = _get_client()
+        response = await client.aio.models.generate_content(
+            model="gemini-2.5-flash-image",
+            contents=full_prompt,
+            config=types.GenerateContentConfig(
+                response_modalities=["IMAGE"],
+                image_config=types.ImageConfig(aspect_ratio="16:9"),
+            ),
+        )
+        for part in response.parts:
+            if part.inline_data:
+                image_b64 = base64.b64encode(part.inline_data.data).decode("utf-8")
+                return {"image_base64": image_b64, "prompt": full_prompt}
+        return {"error": "No image in response", "prompt": full_prompt}
     except Exception as e:
-        logger.error(f"NanoBanana failed: {e}")
+        logger.error(f"Gemini image generation failed: {e}")
         return {"error": str(e), "prompt": full_prompt}

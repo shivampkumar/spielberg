@@ -1,11 +1,13 @@
 class MediaHandler {
     constructor(){this.audioContext=null;this.mediaStream=null;this.audioWorkletNode=null;this.nextStartTime=0;this.scheduledSources=[];this.isRecording=false}
     async initializeAudio(){
+        if(!window.isSecureContext){throw new Error("Mic requires a secure context. Open http://localhost:8000 instead of http://0.0.0.0:8000")}
         if(!this.audioContext){this.audioContext=new(window.AudioContext||window.webkitAudioContext)();await this.audioContext.audioWorklet.addModule("/static/pcm-processor.js")}
         if(this.audioContext.state==="suspended")await this.audioContext.resume()
     }
     async startAudio(onData){
         await this.initializeAudio();
+        if(!navigator.mediaDevices){throw new Error("Mic requires a secure context. Open http://localhost:8000 instead of http://0.0.0.0:8000")}
         this.mediaStream=await navigator.mediaDevices.getUserMedia({audio:true});
         const src=this.audioContext.createMediaStreamSource(this.mediaStream);
         this.audioWorkletNode=new AudioWorkletNode(this.audioContext,"pcm-processor");

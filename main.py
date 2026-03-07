@@ -37,9 +37,11 @@ def build_game_tools(game_state, scene_queue):
             "reputation_delta": types.Schema(type="INTEGER", description="Change in reputation"),
             "stress_delta": types.Schema(type="INTEGER", description="Change in stress"),
             "advance_checkpoint": types.Schema(type="BOOLEAN", description="Advance to next checkpoint"),
+            "npc_name": types.Schema(type="STRING", description="Name of the NPC in the new scene"),
+            "npc_greeting": types.Schema(type="STRING", description="The NPC's opening line to the player"),
         }, required=["scene_description"]),
     )
-    async def advance_scene(scene_description, choice_made="", money_delta=0, reputation_delta=0, stress_delta=0, advance_checkpoint=False):
+    async def advance_scene(scene_description, choice_made="", money_delta=0, reputation_delta=0, stress_delta=0, advance_checkpoint=False, npc_name="", npc_greeting=""):
         if choice_made:
             game_state.make_choice(choice_made, money_delta, reputation_delta, stress_delta)
         if advance_checkpoint:

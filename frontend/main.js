@@ -4,13 +4,16 @@ const startBtn=$("startBtn"),restartBtn=$("restartBtn"),micBtn=$("micBtn"),sendB
 const textInput=$("textInput"),transcript=$("transcript"),sceneImg=$("scene-img"),scenePlaceholder=$("scene-placeholder");
 const checkpointTitle=$("checkpoint-title"),statusDot=$("status-dot"),statusText=$("status-text");
 const moneyEl=$("money"),repEl=$("reputation"),stressEl=$("stress");
-let curNarrator=null,curUser=null;
+const flashContext=$("flash-context"),flashLine=$("flash-line");
+let curNpc=null,curUser=null;
+
+const FLASH_LINES=["SFO Airport. 6:47 PM.","$500 in your pocket.","A laptop. A dream."];
 
 const media=new MediaHandler();
 const gemini=new GeminiClient({
     onOpen:()=>{
         statusDot.className="dot connected";statusText.textContent="Live";
-        gemini.sendText("Start the game. The player just landed at SFO with $500, a laptop, and a dream. Narrate the opening scene dramatically and present the first choice. Call advance_scene with the opening scene description.");
+        gemini.sendText("The player just arrived at SFO. You are Ray, a tired airport shuttle driver. Say something brief to the player.");
     },
     onMessage:(ev)=>{
         if(typeof ev.data==="string"){try{handleMsg(JSON.parse(ev.data))}catch(e){console.error(e)}}
@@ -23,17 +26,51 @@ const gemini=new GeminiClient({
 function handleMsg(m){
     if(m.type==="game_init"){updateHUD(m.game_state);if(m.checkpoint){checkpointTitle.textContent=m.checkpoint.title;addSys(m.checkpoint.description)}}
     else if(m.type==="scene_update"){updateHUD(m.game_state);if(m.image_base64){sceneImg.src=`data:image/png;base64,${m.image_base64}`;sceneImg.classList.remove("hidden");scenePlaceholder.classList.add("hidden")}if(m.game_state&&!m.game_state.alive)setTimeout(()=>showGameOver(m.game_state),2000)}
-    else if(m.type==="gemini"){if(curNarrator)curNarrator.textContent+=m.text;else curNarrator=addMsg("narrator",m.text);scroll()}
+    else if(m.type==="gemini"){
+        const parsed=parseNpcLine(m.text);
+        if(parsed.name&&!curNpc){curNpc=addNpcMsg(parsed.name,parsed.text)}
+        else if(curNpc){curNpc.querySelector(".npc-text").textContent+=m.text;scroll()}
+        else{curNpc=addNpcMsg("",m.text)}
+    }
     else if(m.type==="user"){if(curUser)curUser.textContent+=m.text;else curUser=addMsg("player",m.text);scroll()}
-    else if(m.type==="turn_complete"){curNarrator=null;curUser=null}
-    else if(m.type==="interrupted"){media.stopAudioPlayback();curNarrator=null;curUser=null}
+    else if(m.type==="turn_complete"){curNpc=null;curUser=null}
+    else if(m.type==="interrupted"){media.stopAudioPlayback();curNpc=null;curUser=null}
     else if(m.type==="tool_call"&&m.name==="advance_scene"){try{const r=JSON.parse(m.result);if(r.checkpoint){checkpointTitle.textContent=r.checkpoint.title;addSys("📍 "+r.checkpoint.title)}}catch(e){}}
+}
+
+function parseNpcLine(text){
+    const match=text.match(/^([A-Za-z][A-Za-z0-9 ]{0,20}):\s*/);
+    if(match)return{name:match[1],text:text.slice(match[0].length)};
+    return{name:"",text:text};
+}
+
+function addNpcMsg(name,text){
+    const wrapper=document.createElement("div");wrapper.className="msg npc";
+    if(name){const label=document.createElement("div");label.className="npc-name";label.textContent=name;wrapper.appendChild(label)}
+    const body=document.createElement("span");body.className="npc-text";body.textContent=text;wrapper.appendChild(body);
+    transcript.appendChild(wrapper);scroll();return wrapper;
 }
 
 function updateHUD(s){if(!s)return;moneyEl.textContent=s.money;repEl.textContent=s.reputation;stressEl.textContent=s.stress}
 function addMsg(type,text){const d=document.createElement("div");d.className=`msg ${type}`;d.textContent=text;transcript.appendChild(d);scroll();return d}
 function addSys(text){const d=document.createElement("div");d.className="msg system";d.textContent=text;transcript.appendChild(d);scroll()}
 function scroll(){transcript.scrollTop=transcript.scrollHeight}
+
+function playFlashContext(lines){
+    return new Promise(resolve=>{
+        flashContext.classList.remove("hidden");
+        let i=0;
+        function showNext(){
+            if(i>=lines.length){flashContext.classList.add("hidden");flashLine.textContent="";resolve();return}
+            flashLine.textContent=lines[i];
+            flashLine.classList.remove("fade-in","fade-out");
+            void flashLine.offsetWidth;
+            flashLine.classList.add("fade-in");
+            setTimeout(()=>{flashLine.classList.add("fade-out");setTimeout(()=>{i++;showNext()},600)},1200);
+        }
+        showNext();
+    });
+}
 
 function showGameOver(s){
     gameScreen.classList.add("hidden");gameoverScreen.classList.remove("hidden");
@@ -43,7 +80,13 @@ function showGameOver(s){
     else{t.textContent="THE END";msg.textContent=`Survived SF with $${s.money} and ${s.reputation} rep. Not bad.`}
 }
 
-startBtn.onclick=async()=>{titleScreen.classList.add("hidden");gameScreen.classList.remove("hidden");await media.initializeAudio();gemini.connect()};
+startBtn.onclick=async()=>{
+    titleScreen.classList.add("hidden");gameScreen.classList.remove("hidden");
+    await media.initializeAudio();
+    await playFlashContext(FLASH_LINES);
+    gemini.connect();
+};
+
 restartBtn.onclick=()=>{gameoverScreen.classList.add("hidden");titleScreen.classList.remove("hidden");transcript.innerHTML="";sceneImg.classList.add("hidden");scenePlaceholder.classList.remove("hidden");gemini.disconnect()};
 micBtn.onclick=async()=>{
     if(media.isRecording){media.stopAudio();micBtn.textContent="🎤 Talk";micBtn.classList.remove("recording")}
