@@ -83,7 +83,7 @@ async def websocket_endpoint(ws: WebSocket):
                 msg = await ws.receive()
                 if msg.get("bytes"):
                     try: audio_q.put_nowait(msg["bytes"])
-                    except asyncio.QueueFull: pass
+                    except asyncio.QueueFull: logger.debug("Audio queue full, dropping frame")
                 elif msg.get("text"):
                     t = msg["text"]
                     if t == "ping":
@@ -97,7 +97,7 @@ async def websocket_endpoint(ws: WebSocket):
                         if isinstance(p, dict):
                             if p.get("type")=="image":
                                 try: video_q.put_nowait(base64.b64decode(p["data"]))
-                                except asyncio.QueueFull: pass
+                                except asyncio.QueueFull: logger.debug("Video queue full, dropping frame")
                                 continue
                             if p.get("type")=="choice":
                                 await text_q.put(f"Player chose: {p['choice']}")
@@ -123,7 +123,7 @@ async def websocket_endpoint(ws: WebSocket):
         try:
             while True:
                 await asyncio.sleep(PING_INTERVAL)
-                await ws.send_json({"type":"ping"})
+                await ws.send_text("ping")
         except (asyncio.CancelledError, Exception): pass
 
     recv_task = asyncio.create_task(recv())

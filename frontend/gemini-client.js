@@ -9,6 +9,7 @@ class GeminiClient {
         this._maxReconnectAttempts = 5;
         this._intentionalClose = false;
         this._pingInterval = null;
+        this.onReconnectFailed = config.onReconnectFailed;
     }
     connect() {
         this._intentionalClose = false;
@@ -25,7 +26,7 @@ class GeminiClient {
             if (this.onOpen) this.onOpen();
         };
         this.ws.onmessage = (e) => {
-            if (typeof e.data === "string" && e.data === "pong") return;
+            if (typeof e.data === "string" && (e.data === "pong" || e.data === "ping")) return;
             if (this.onMessage) this.onMessage(e);
         };
         this.ws.onclose = (e) => {
@@ -47,7 +48,10 @@ class GeminiClient {
         if (this._pingInterval) { clearInterval(this._pingInterval); this._pingInterval = null; }
     }
     _scheduleReconnect() {
-        if (this._reconnectAttempts >= this._maxReconnectAttempts) return;
+        if (this._reconnectAttempts >= this._maxReconnectAttempts) {
+            if (this.onReconnectFailed) this.onReconnectFailed();
+            return;
+        }
         const delay = Math.min(1000 * Math.pow(2, this._reconnectAttempts), 16000);
         this._reconnectAttempts++;
         setTimeout(() => {

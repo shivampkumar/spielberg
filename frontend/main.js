@@ -20,11 +20,11 @@ const gemini=new GeminiClient({
         else media.playAudio(ev.data)
     },
     onClose:()=>{statusDot.className="dot reconnecting";statusText.textContent="Reconnecting..."},
-    onError:()=>{statusText.textContent="Error"}
+    onError:()=>{statusText.textContent="Error"},
+    onReconnectFailed:()=>{statusDot.className="dot disconnected";statusText.textContent="Disconnected"}
 });
 
 function handleMsg(m){
-    if(m.type==="ping") return;
     if(m.type==="game_init"){updateHUD(m.game_state);if(m.checkpoint){checkpointTitle.textContent=m.checkpoint.title;addSys(m.checkpoint.description)}}
     else if(m.type==="scene_update"){updateHUD(m.game_state);if(m.image_base64){sceneImg.src=`data:image/png;base64,${m.image_base64}`;sceneImg.classList.remove("hidden");scenePlaceholder.classList.add("hidden")}if(m.game_state&&!m.game_state.alive)setTimeout(()=>showGameOver(m.game_state),2000)}
     else if(m.type==="gemini"){
