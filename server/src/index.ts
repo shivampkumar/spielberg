@@ -6,10 +6,18 @@ import { readFileSync, existsSync } from "fs";
 import { resolve } from "path";
 import { config } from "./config.js";
 import { getAssetStats, requestSceneAssets, getSceneImage, precomputeBranches } from "./services/asset-pipeline.js";
-import { getScene, createInitialWorldState } from "./services/story-engine.js";
+import {
+  getScene,
+  createInitialWorldState,
+  resolveTransition,
+  updateWorldState,
+  getSceneAmbientEvents,
+  getCharacterName,
+} from "./services/story-engine.js";
+import { classifyUserInput } from "./services/intent-classifier.js";
 import { GeminiLiveSession } from "./services/live-api.js";
 import { LyriaSession } from "./services/lyria.js";
-import type { ClientMessage, ServerMessage } from "../../shared/src/types.js";
+import type { ClientMessage, ServerMessage, WorldState } from "../../shared/src/types.js";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const ASSETS_DIR = resolve(ROOT, "data/assets");
@@ -18,7 +26,6 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Serve pre-generated assets as static files
 app.use("/assets", express.static(ASSETS_DIR));
 
 const server = createServer(app);
@@ -100,8 +107,13 @@ function send(ws: WebSocket, msg: ServerMessage) {
 interface ConnectionState {
   live: GeminiLiveSession | null;
   lyria: LyriaSession | null;
+  worldState: WorldState;
+  userSpeechBuffer: string;
+  turnsInScene: number;
+  classifying: boolean;
   timerStart: number | null;
   timerInterval: NodeJS.Timeout | null;
+  ambientTimers: NodeJS.Timeout[];
   imagePollers: NodeJS.Timeout[];
   lastSceneId: string;
 }
@@ -132,11 +144,17 @@ function sendSceneMetadata(ws: WebSocket, sceneId: string) {
 }
 
 wss.on("connection", (ws) => {
+  const sessionId = "live-" + Date.now();
   const state: ConnectionState = {
     live: null,
     lyria: null,
+    worldState: createInitialWorldState(sessionId),
+    userSpeechBuffer: "",
+    turnsInScene: 0,
+    classifying: false,
     timerStart: null,
     timerInterval: null,
+    ambientTimers: [],
     imagePollers: [],
     lastSceneId: "street_impact",
   };
@@ -146,50 +164,121 @@ wss.on("connection", (ws) => {
     state.live?.disconnect();
     state.lyria?.close();
     if (state.timerInterval) clearInterval(state.timerInterval);
+    state.ambientTimers.forEach(clearTimeout);
     state.imagePollers.forEach(clearTimeout);
   }
 
   function startTimer() {
     state.timerStart = Date.now();
-    let nudged60 = false;
-    let nudged30 = false;
-    let nudged0 = false;
 
     state.timerInterval = setInterval(() => {
       if (!state.timerStart || ws.readyState !== WebSocket.OPEN) return;
-      const remaining = Math.max(0, config.timer.totalMs - (Date.now() - state.timerStart));
-      send(ws, { type: "timer_update", payload: { remainingMs: remaining, label: "Ambulance arrives in" } });
-
-      // Urgency nudges — whisper to Gemini, don't hard-cut the story
-      if (!nudged60 && remaining <= 60_000) {
-        nudged60 = true;
-        state.live?.sendText("[The founder hears sirens getting louder in the distance. About 60 seconds until the ambulance arrives.]");
-      }
-      if (!nudged30 && remaining <= 30_000) {
-        nudged30 = true;
-        state.live?.sendText("[Sirens are blaring — the ambulance is almost here. 30 seconds. Wrap things up.]");
-      }
-      if (!nudged0 && remaining <= 0) {
-        nudged0 = true;
-        clearInterval(state.timerInterval!);
-        state.live?.sendText("[The ambulance has arrived. Paramedics are running over. This is the final moment — deliver the last line and end the scene.]");
-      }
+      const elapsed = Date.now() - state.timerStart;
+      const remaining = Math.max(0, config.timer.totalMs - elapsed);
+      send(ws, { type: "timer_update", payload: { remainingMs: remaining, label: "" } });
     }, 1000);
+  }
+
+  function scheduleAmbientEvents(sceneId: string) {
+    state.ambientTimers.forEach(clearTimeout);
+    state.ambientTimers = [];
+
+    const events = getSceneAmbientEvents(sceneId);
+    for (const evt of events) {
+      const timer = setTimeout(() => {
+        if (!state.live?.isConnected) return;
+        if (state.lastSceneId !== sceneId) return;
+        const name = getCharacterName(evt.characterId);
+        state.live.sendText(`[${name} interjects unprompted: "${evt.text}" — voice this as ${evt.characterId}, one line only, then stop.]`);
+        console.log(`[ambient] ${evt.characterId}: "${evt.text}"`);
+      }, evt.delayMs);
+      state.ambientTimers.push(timer);
+    }
+  }
+
+  async function classifyAndTransition(userText: string) {
+    if (state.classifying || !userText.trim()) return;
+    state.classifying = true;
+
+    const scene = getScene(state.worldState.currentSceneId);
+    if (!scene || scene.isTerminal) {
+      state.classifying = false;
+      return;
+    }
+
+    try {
+      console.log(`[story] Classifying: "${userText.slice(0, 80)}..." (scene: ${scene.id}, turn: ${state.turnsInScene})`);
+      const intent = await classifyUserInput(userText, scene, state.worldState);
+      console.log(`[story] Intent: ${intent.primaryIntent} | tone: ${intent.tone} | macro: ${intent.suggestedMacroFuture} | confidence: ${intent.confidence}`);
+
+      send(ws, {
+        type: "intent_feedback",
+        payload: {
+          intent: intent.primaryIntent,
+          target: intent.target || undefined,
+          macroFuture: intent.suggestedMacroFuture,
+        },
+      });
+
+      // Gate: need at least 1 full turn in a scene before transitioning
+      if (state.turnsInScene < 1) {
+        console.log(`[story] Staying in scene (turn ${state.turnsInScene} < 1)`);
+        state.worldState = updateWorldState(state.worldState, intent, state.worldState.currentSceneId);
+        sendWorldStateUpdate();
+        state.classifying = false;
+        return;
+      }
+
+      const { nextSceneId, transition } = resolveTransition(scene, intent, state.worldState);
+
+      if (nextSceneId !== state.worldState.currentSceneId) {
+        console.log(`[story] Transition: ${state.worldState.currentSceneId} → ${nextSceneId} (style: ${transition.transitionStyle})`);
+        state.worldState = updateWorldState(state.worldState, intent, nextSceneId);
+        handleSceneChange(nextSceneId);
+      } else {
+        state.worldState = updateWorldState(state.worldState, intent, state.worldState.currentSceneId);
+      }
+
+      sendWorldStateUpdate();
+    } catch (err) {
+      console.error("[story] Classification failed:", err instanceof Error ? err.message : err);
+    } finally {
+      state.classifying = false;
+    }
+  }
+
+  function sendWorldStateUpdate() {
+    send(ws, {
+      type: "world_state_update",
+      payload: {
+        macroFutureWeights: state.worldState.macroFutureWeights,
+        threatLevel: state.worldState.threatLevel,
+        emotionalTemperature: state.worldState.emotionalTemperature,
+        turnNumber: state.worldState.turnNumber,
+      },
+    });
   }
 
   function handleSceneChange(sceneId: string) {
     if (sceneId === state.lastSceneId) return;
     state.lastSceneId = sceneId;
+    state.turnsInScene = 0;
+    state.worldState.currentSceneId = sceneId;
     console.log(`[ws] Scene changed to: ${sceneId}`);
 
-    // Update background music for new scene
     state.lyria?.updateScene(sceneId).catch((err) =>
       console.error("[lyria] Scene update failed:", err),
     );
 
     sendSceneMetadata(ws, sceneId);
 
-    // If no pre-gen grid exists, fall back to live generation
+    const nextScene = getScene(sceneId);
+    if (nextScene) {
+      state.live?.sendSceneContext(nextScene);
+      scheduleAmbientEvents(sceneId);
+    }
+
+    // Fall back to live generation if no pre-gen grid
     const { gridUrl } = getSceneAssetUrls(sceneId);
     if (!gridUrl) {
       requestSceneAssets(sceneId, 10);
@@ -205,10 +294,7 @@ wss.on("connection", (ws) => {
       setTimeout(() => clearInterval(poller), 60000);
     }
 
-    // Precompute branches for likely next scenes
-    const worldState = createInitialWorldState("precompute");
-    worldState.currentSceneId = sceneId;
-    precomputeBranches(worldState);
+    precomputeBranches(state.worldState);
   }
 
   ws.on("message", async (raw) => {
@@ -219,7 +305,6 @@ wss.on("connection", (ws) => {
         case "start_session": {
           console.log("[ws] Starting live session...");
 
-          // Reload manifest in case assets were generated after server start
           loadManifest();
 
           const live = new GeminiLiveSession("street_impact");
@@ -238,17 +323,28 @@ wss.on("connection", (ws) => {
               case "text":
                 if (event.text) {
                   send(ws, { type: "transcript", payload: { text: event.text } });
-
-                  const sceneMatch = event.text.match(/\[SCENE:(\w+)\]/);
-                  if (sceneMatch) {
-                    handleSceneChange(sceneMatch[1]);
-                  }
                 }
                 break;
 
-              case "turn_complete":
-                send(ws, { type: "turn_complete", payload: {} });
+              case "user_transcript":
+                if (event.text) {
+                  state.userSpeechBuffer += event.text;
+                  console.log(`[user] "${event.text}"`);
+                }
                 break;
+
+              case "turn_complete": {
+                send(ws, { type: "turn_complete", payload: {} });
+                state.turnsInScene++;
+
+                // Classify accumulated user speech and resolve story transition
+                const userText = state.userSpeechBuffer.trim();
+                state.userSpeechBuffer = "";
+                if (userText) {
+                  classifyAndTransition(userText);
+                }
+                break;
+              }
 
               case "setup_complete":
                 send(ws, { type: "live_ready", payload: {} });
@@ -264,7 +360,6 @@ wss.on("connection", (ws) => {
             await live.connect();
             startTimer();
 
-            // Start Lyria background music
             if (config.sound.enabled) {
               const lyria = new LyriaSession();
               state.lyria = lyria;
@@ -279,14 +374,14 @@ wss.on("connection", (ws) => {
                 .catch((err) => console.error("[lyria] Failed to start:", err));
             }
 
-            // Send initial scene metadata
             sendSceneMetadata(ws, "street_impact");
+            scheduleAmbientEvents("street_impact");
 
             send(ws, {
               type: "session_started",
               payload: {
-                sessionId: "live-" + Date.now(),
-                worldState: createInitialWorldState("live-" + Date.now()),
+                sessionId,
+                worldState: state.worldState,
                 timerMs: config.timer.totalMs,
               },
             });
@@ -310,6 +405,8 @@ wss.on("connection", (ws) => {
         case "user_action": {
           if (state.live?.isConnected) {
             state.live.sendText(msg.payload.text);
+            // Also run story engine on typed text
+            classifyAndTransition(msg.payload.text);
           } else {
             send(ws, { type: "error", payload: { message: "Live session not connected" } });
           }

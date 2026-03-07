@@ -18,6 +18,33 @@ const CHAR_NAMES: Record<string, string> = {
   founder: "YOU",
 };
 
+const INTENT_LABELS: Record<string, string> = {
+  advance: "Moving forward",
+  inspect: "Investigating",
+  talk: "Talking",
+  help: "Helping",
+  attack: "Attacking",
+  evade: "Evading",
+  wait: "Waiting",
+  joke: "Joking around",
+  flirt: "Flirting",
+  use_object: "Using an object",
+  break_scene: "Breaking the scene",
+  confront: "Confronting",
+  deceive: "Deceiving",
+  surrender: "Giving up",
+  investigate: "Investigating",
+};
+
+const MACRO_COLORS: Record<string, string> = {
+  pivot: "var(--accent)",
+  viral: "#448AFF",
+  lawsuit: "#FF1744",
+  spin: "#69F0AE",
+  honest: "#FFFFFF",
+  failure: "#616161",
+};
+
 export default function App() {
   const {
     connectionState,
@@ -29,6 +56,8 @@ export default function App() {
     isGeminiSpeaking,
     isUserTurn,
     errorText,
+    intentFeedback,
+    worldStateUpdate,
     connect,
     sendAudioChunk,
     sendText,
@@ -112,8 +141,6 @@ export default function App() {
   }
 
   // ─── Live ───────────────────────────────────────────────────────
-  const isUrgent = timerMs !== null && timerMs < 30_000;
-
   return (
     <div className="immersive">
       {/* Layer 1: Scene visuals (grid animation + cutscene video) */}
@@ -126,11 +153,22 @@ export default function App() {
         />
       </div>
 
-      {/* Layer 2: Timer */}
+      {/* Layer 2: Timer — elapsed time display */}
       {timerMs !== null && (
-        <div className={`live-timer ${isUrgent ? "live-timer--urgent" : ""}`}>
-          <span className="live-timer-label">{timerLabel}</span>
+        <div className="live-timer">
+          {timerLabel && <span className="live-timer-label">{timerLabel}</span>}
           <span className="live-timer-value">{formatTimer(timerMs)}</span>
+        </div>
+      )}
+
+      {/* Intent feedback overlay */}
+      {intentFeedback && (
+        <div className="intent-feedback" style={{ borderColor: MACRO_COLORS[intentFeedback.macroFuture] || "var(--accent)" }}>
+          <span className="intent-feedback-action">{INTENT_LABELS[intentFeedback.intent] || intentFeedback.intent}</span>
+          <span className="intent-feedback-arrow">→</span>
+          <span className="intent-feedback-future" style={{ color: MACRO_COLORS[intentFeedback.macroFuture] || "var(--accent)" }}>
+            {intentFeedback.macroFuture.toUpperCase()}
+          </span>
         </div>
       )}
 

@@ -33,6 +33,11 @@ export function getCharacterVoiceId(characterId: string): string | null {
   return (char as any)?.elevenLabsVoiceId || null;
 }
 
+export function getCharacterName(characterId: string): string {
+  const char = storyGraph.characters.find((c) => c.id === characterId);
+  return char?.name || characterId;
+}
+
 export function getSceneAmbientEvents(sceneId: string): Array<{ characterId: string; text: string; delayMs: number }> {
   const scene = storyGraph.scenes[sceneId];
   return (scene as any)?.ambientEvents || [];

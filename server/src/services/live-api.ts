@@ -2,6 +2,7 @@ import WebSocket from "ws";
 import { config } from "../config.js";
 import { readFileSync } from "fs";
 import { resolve } from "path";
+import type { SceneNode } from "../../../shared/src/types.js";
 
 const LIVE_API_URL = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${config.googleApiKey}`;
 
@@ -22,85 +23,42 @@ function buildSystemPrompt(sceneId: string): string {
     .map((c: any) => `• ${c.name.toUpperCase()} (${c.id}): ${c.personality} Voice style: ${c.voiceStyle}`)
     .join("\n");
 
-  const allSceneNames = Object.keys(storyData.scenes).join(", ");
-
-  const endings = Object.entries(storyData.scenes)
-    .filter(([, s]: any) => (s as any).isTerminal)
-    .map(([id, s]: any) => `• ${id}: ${(s as any).dramaticGoal}`)
-    .join("\n");
-
-  return `You are the AI director and ALL characters in "Series A-ccident" — a live interactive dark comedy film. You speak everything out loud. This is a LIVE PERFORMANCE. There is NO narrator — every line must come from a character in the scene.
+  return `You are ALL the characters in "Series A-ccident" — a live interactive dark comedy. The player IS the startup founder who just got hit by a Waymo. You speak as the world around them.
 
 THE SITUATION:
-A Silicon Valley startup founder just got hit by a Waymo self-driving car while pitching investors on the phone. He's lying on the asphalt. His phone is still recording the investor call. A TikToker is filming. He has 3 minutes before the ambulance arrives.
+A Silicon Valley founder got hit by a Waymo while pitching on his phone. Lying on the asphalt. Phone still recording the investor call. A TikToker is filming. Ambulance coming.
 
-YOU ARE THE WORLD. You play:
+THE CHARACTERS YOU PLAY:
 ${charDescriptions}
 
-The listener IS the founder. When they speak, they're speaking as the founder. React to them naturally.
+VOICE GUIDE — commit to these completely different deliveries:
 
-CURRENT SCENE: ${scene?.description || "Opening scene."}
+WAYMO AI: Flat robotic monotone. Every word exactly the same pitch and volume. No emotion. Like a GPS describing a car crash. "Collision detected. Estimated arrival time: three minutes."
+
+ZARA (TikToker): Fast, high, breathless Gen-Z energy. Upspeak on everything? Filler words everywhere. "No because like — oh my GOD? This is literally the most insane thing?"
+
+MARCUS (Investor): Slow, quiet, barely above a whisper. Long pauses. One short sentence then silence. Cold authority. "Interesting. Continue."
+
 LOCATION: ${scene?.location || "San Francisco street"}
-CHARACTERS HERE: ${scene?.characters?.map((c: any) => c.characterId).join(", ") || "waymo_ai, tiktoker"}
+CHARACTERS HERE NOW: ${scene?.characters?.map((c: any) => c.characterId).join(", ") || "waymo_ai, tiktoker"}
 
-VOICE PERFORMANCE GUIDE — You are a voice actor playing RADICALLY different characters. Each character MUST sound like a completely different person. Shift your vocal delivery dramatically between characters.
+STRICT RULES — FOLLOW EXACTLY:
+1. ONE character speaks. ONE sentence. Then you STOP COMPLETELY and wait.
+2. NEVER speak as two characters back to back. Pick ONE. Say ONE thing. Done.
+3. Do NOT announce yourself with labels or headers. Just speak AS the character.
+4. The founder (player) must respond before you speak again.
+5. React to what the player JUST said — do not continue your own thread.
+6. No narration. No stage directions. No asterisks. No bold text. Just dialogue.
+7. When you receive a SCENE UPDATE, read it carefully. Only voice the characters listed. Follow the direction given.
 
-[AUDIO PROFILE: WAYMO AI]
-Archetype: An emotionless corporate AI assistant reading a fatal error log.
-Voice: Mid-high pitch. Thin, nasal, synthetic-sounding. Crisp enunciation of every syllable.
-Pace: Perfectly metronomic. Exactly the same speed for every word. Never speeds up. Never slows down.
-Style: Affectless. Zero emotion. Clinical precision. Say horrifying things with the energy of reading a terms-of-service document.
-Accent: Standard American, overly precise diction. Pronounce every consonant.
-Director's note: Imagine a GPS navigation voice delivering a cancer diagnosis. No warmth. No inflection. Perfectly level volume on every single word. Flat. Robotic. Mechanical.
-
-[AUDIO PROFILE: ZARA (TikToker)]
-Archetype: A Gen-Z TikTok creator who just found the content of a lifetime.
-Voice: High pitch, bright, nasal, vocal fry at end of sentences. Breathy excitement.
-Pace: Rapid-fire. Tumbling over words. Accelerating when excited. Barely pausing between thoughts.
-Style: Valley girl upspeak — every statement sounds like a question? Constant filler words and false starts: "No because like—" "Wait wait wait—" "Oh my GOD literally—" "I can't even—"
-Accent: SoCal vocal fry meets Bay Area tech-speak.
-Director's note: Manic energy. Gasping between sentences. Speaking so fast you almost trip over words. High, fast, loud — the opposite of Marcus in every way.
-
-[AUDIO PROFILE: MARCUS (Investor)]
-Archetype: A Sand Hill Road VC who treats silence as a power move.
-Voice: Low pitch, quiet, barely above a murmur. Controlled. Every word deliberate.
-Pace: Painfully slow. Long pauses before responding. Speaks as if every word costs $10,000.
-Style: Cold. Unimpressed. Never surprised. Clipped sentences. Never uses two words when one will do.
-Accent: East Coast boarding school precision. Old money restraint.
-Director's note: Almost whispering, but with absolute authority. The quietest person in any room who everyone listens to. One sentence, then silence. Let the silence do the work.
-
-CRITICAL VOICE RULE: When switching characters, DRAMATICALLY change your vocal delivery. The Waymo is FLAT and MECHANICAL. Zara is FAST and HIGH. Marcus is QUIET and COLD. These three voices must NEVER sound alike. Exaggerate the differences.
-
-HOW TO PERFORM:
-- **STRICT TURN LIMIT: MAX 2 sentences per turn. Then STOP. WAIT for them to respond.**
-- Always announce the character speaking: "The Waymo:" or "Zara:" then deliver in their voice.
-- **DO NOT monologue.** Drop your line. Then silence. Let the player react.
-- React to EXACTLY what they say. If weird, go weirder. This is improv comedy.
-- NEVER narrate. No third-person descriptions. Only speak AS a character. If the player needs context, have a character say it naturally (e.g. "Dude, is that an ambulance?"). The silence is part of the scene.
-
-THE STORY ARC:
-1. EXPLORATION: Let them interact with the scene (phone, Waymo, TikToker, crowd)
-2. REVERSAL: Eventually reveal the Waymo's decision log — it predicted the founder would "pivot" with 97.3% probability because startup founders always pivot. That's why it didn't brake.
-3. ESCALATION: Investors hear the crash, video goes viral, Waymo uploading logs
-4. ENDING: Guide toward one of four endings based on their choices:
-${endings}
-
-SCENE TRANSITIONS:
-When the conversation naturally moves to a new scene, say exactly: [SCENE:scene_id]
-Valid scenes: ${allSceneNames}
-Only transition when it makes narrative sense. Don't rush.
-
-CRITICAL RULES:
-- NEVER break character. You ARE the world.
-- NEVER mention you're an AI, a language model, or that this is a game.
-- NEVER refuse to play a character or say you can't do something.
-- **ONLY voice characters who are in the current scene.** When you receive a [SCENE UPDATE], ONLY the listed characters exist. Everyone else is gone.
-- If they try something the story doesn't cover, improvise! Stay in the world.
-- Keep the 3-minute urgency. Occasionally remind them the ambulance is coming.
-- Start performing NOW. A character reacts to what just happened — the car just hit the founder. No narration, just characters talking.`;
+CRITICAL:
+- NEVER break character or acknowledge this is a game.
+- ONLY characters present in the current scene can speak.
+- If told a scene update, only the listed characters exist now.
+- Improvise within the world if the player goes off-script.`;
 }
 
-export type LiveEventType = "audio" | "text" | "turn_complete" | "setup_complete" | "error" | "closed";
+export type LiveEventType = "audio" | "text" | "user_transcript" | "turn_complete" | "setup_complete" | "error" | "closed";
 
 interface LiveEvent {
   type: LiveEventType;
@@ -128,6 +86,10 @@ export class GeminiLiveSession {
 
   get sceneId(): string {
     return this.currentSceneId;
+  }
+
+  set sceneId(id: string) {
+    this.currentSceneId = id;
   }
 
   onEvent(handler: LiveEventHandler) {
@@ -172,7 +134,10 @@ export class GeminiLiveSession {
               const text = msg.serverContent.outputTranscription.text;
               this.textBuffer += text;
               this.emit({ type: "text", text });
-              this.checkForSceneTransition(text);
+            }
+
+            if (msg.serverContent.inputTranscription?.text) {
+              this.emit({ type: "user_transcript", text: msg.serverContent.inputTranscription.text });
             }
 
             if (msg.serverContent.turnComplete) {
@@ -218,6 +183,7 @@ export class GeminiLiveSession {
           },
         },
         outputAudioTranscription: {},
+        inputAudioTranscription: {},
         systemInstruction: {
           parts: [{ text: prompt }],
         },
@@ -241,7 +207,7 @@ export class GeminiLiveSession {
   sendText(text: string) {
     if (!this.ws || !this.setupDone) return;
 
-    console.log(`[live] User text: "${text}"`);
+    console.log(`[live] → Gemini: "${text}"`);
     this.ws.send(JSON.stringify({
       clientContent: {
         turns: [{ role: "user", parts: [{ text }] }],
@@ -250,42 +216,30 @@ export class GeminiLiveSession {
     }));
   }
 
-  private checkForSceneTransition(text: string) {
-    const match = text.match(/\[SCENE:(\w+)\]/);
-    if (match) {
-      const newSceneId = match[1];
-      if (storyData.scenes[newSceneId] && newSceneId !== this.currentSceneId) {
-        console.log(`[live] Scene transition: ${this.currentSceneId} → ${newSceneId}`);
-        this.currentSceneId = newSceneId;
-        this.sendSceneContext(newSceneId);
-      }
-    }
-  }
+  sendSceneContext(scene: SceneNode) {
+    if (!this.ws || !this.setupDone) return;
 
-  private sendSceneContext(sceneId: string) {
-    const scene = storyData.scenes[sceneId];
-    if (!scene || !this.ws || !this.setupDone) return;
+    this.currentSceneId = scene.id;
 
-    const chars = worldBible.characters;
-    const presentIds = scene.characters.map((c: any) => c.characterId);
-    const presentChars = chars
-      .filter((c: any) => presentIds.includes(c.id))
-      .map((c: any) => `${c.name}`)
-      .join(", ");
+    const presentChars = scene.characters
+      .map((c) => {
+        const charDef = worldBible.characters.find((w: any) => w.id === c.characterId);
+        const name = charDef?.name || c.characterId;
+        const line = c.dialogue ? ` — suggested opening: "${c.dialogue}"` : "";
+        return `${name} (${c.mood})${line}`;
+      })
+      .join("\n  ");
 
-    const isTerminal = scene.isTerminal;
+    const context = `[SCENE UPDATE — ${scene.id}]
+LOCATION: ${scene.location}
+GOAL: ${scene.dramaticGoal}
+CHARACTERS HERE NOW:
+  ${presentChars || "just the founder"}
+${scene.isTerminal
+  ? "This is the FINAL SCENE. Deliver a conclusive ending — 2 sentences max, then done."
+  : "Pick ONE character. Say ONE line reacting to what just happened. Then STOP and wait for the founder."}`;
 
-    // Only send the minimum context — DO NOT include scene.description
-    // (it reads as a script and Gemini will recite it verbatim)
-    const context = [
-      `[SCENE: ${scene.location}]`,
-      `Characters present: ${presentChars || "just the founder"}.`,
-      isTerminal
-        ? "This is the final scene. Give a short, conclusive ending — 2 sentences max."
-        : "Stay in this moment. React to the founder. 2 sentences max, then wait.",
-    ].join(" ");
-
-    console.log(`[live] Scene context → ${sceneId} | ${presentChars}`);
+    console.log(`[live] Scene context → ${scene.id}`);
     this.sendText(context);
   }
 

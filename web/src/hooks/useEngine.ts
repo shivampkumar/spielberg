@@ -33,6 +33,19 @@ function detectSpeaker(text: string): string | null {
   return null;
 }
 
+export interface IntentFeedback {
+  intent: string;
+  target?: string;
+  macroFuture: string;
+}
+
+export interface WorldStateUpdate {
+  macroFutureWeights: Record<MacroFuture, number>;
+  threatLevel: number;
+  emotionalTemperature: number;
+  turnNumber: number;
+}
+
 export function useEngine() {
   const [connectionState, setConnectionState] = useState<ConnectionState>("disconnected");
   const [timerMs, setTimerMs] = useState<number | null>(null);
@@ -43,6 +56,8 @@ export function useEngine() {
   const [isGeminiSpeaking, setIsGeminiSpeaking] = useState(false);
   const [isUserTurn, setIsUserTurn] = useState(false);
   const [errorText, setErrorText] = useState("");
+  const [intentFeedback, setIntentFeedback] = useState<IntentFeedback | null>(null);
+  const [worldStateUpdate, setWorldStateUpdate] = useState<WorldStateUpdate | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const onAudioRef = useRef<((base64: string) => void) | null>(null);
@@ -187,7 +202,11 @@ export function useEngine() {
 
         case "transcript": {
           const text: string = msg.payload.text;
-          let clean = text.replace(/\[SCENE:\w+\]/g, "").trim();
+          let clean = text
+            .replace(/\[SCENE:\w+\]/g, "")
+            .replace(/\[SCENE UPDATE[^\]]*\]/gi, "")
+            .replace(/\[NEW SCENE[^\]]*\]/gi, "")
+            .trim();
           if (!clean) break;
 
           console.log(`[ai] ${clean}`);
@@ -195,14 +214,22 @@ export function useEngine() {
           // Detect speaker from raw text before stripping
           const speaker = detectSpeaker(clean);
 
-          // Strip speaker announcement prefixes from subtitle display
+          // Strip model-emitted voice markers and speaker labels from subtitle display
           clean = clean
+            // [AUDIO PROFILE: X] tags the model sometimes emits
+            .replace(/\[AUDIO PROFILE:[^\]]*\]/gi, "")
+            // **BOLD_NAME:** or *NAME:* markdown speaker labels
+            .replace(/^\*{1,2}[\w\s]+\*{1,2}\s*:/g, "")
+            // Plain "Name:" speaker prefixes at start of line
             .replace(/^(the\s+)?waymo(\s+ai)?(\s+speaks)?[:\s]*/i, "")
             .replace(/^zara[:\s]*/i, "")
             .replace(/^marcus[:\s]*/i, "")
             .replace(/^(the\s+)?investor[:\s]*/i, "")
             .replace(/^(the\s+)?tiktoker[:\s]*/i, "")
+            .replace(/^narrator[:\s]*/i, "")
             .replace(/^(across the street[:\s]*|from the phone[:\s]*|from the car[:\s]*)/i, "")
+            // Strip any remaining leading asterisks/markdown
+            .replace(/^\*+/, "")
             .trim();
 
           if (clean) {
@@ -257,6 +284,16 @@ export function useEngine() {
         case "timer_update":
           setTimerMs(msg.payload.remainingMs);
           setTimerLabel(msg.payload.label);
+          break;
+
+        case "intent_feedback":
+          console.log(`[story] Intent: ${msg.payload.intent} → ${msg.payload.macroFuture}`);
+          setIntentFeedback(msg.payload);
+          setTimeout(() => setIntentFeedback(null), 3000);
+          break;
+
+        case "world_state_update":
+          setWorldStateUpdate(msg.payload);
           break;
 
         case "error":
@@ -342,6 +379,8 @@ export function useEngine() {
     isGeminiSpeaking,
     isUserTurn,
     errorText,
+    intentFeedback,
+    worldStateUpdate,
     connect,
     disconnect,
     sendAudioChunk,

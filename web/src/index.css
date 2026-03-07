@@ -620,6 +620,65 @@ body {
   color: rgba(255, 255, 255, 0.12);
 }
 
+/* ─── Intent Feedback ──────────────────────────────────────────── */
+
+.intent-feedback {
+  position: fixed;
+  top: 4.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  border: 1px solid;
+  border-radius: 20px;
+  animation: intentFadeInOut 3s ease forwards;
+  pointer-events: none;
+}
+
+.intent-feedback-action {
+  font-family: var(--font);
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.intent-feedback-arrow {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.2);
+}
+
+.intent-feedback-future {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+@keyframes intentFadeInOut {
+  0% { opacity: 0; transform: translateX(-50%) translateY(4px); }
+  10% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ─── Ken Burns on held frame ──────────────────────────────────── */
+
+.cinema-frame--held img {
+  animation: kenBurns 20s ease-in-out infinite alternate;
+}
+
+@keyframes kenBurns {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.06); }
+}
+
 /* ─── Error ────────────────────────────────────────────────────── */
 
 .live-error {

@@ -210,4 +210,6 @@ export type ServerMessage =
   | { type: "turn_complete"; payload: {} }
   | { type: "music_chunk"; payload: { audio: string; sampleRate: number; channels: number; sequence: number } }
   | { type: "session_started"; payload: { sessionId: string; worldState: WorldState; timerMs: number } }
+  | { type: "intent_feedback"; payload: { intent: string; target?: string; macroFuture: string } }
+  | { type: "world_state_update"; payload: { macroFutureWeights: Record<MacroFuture, number>; threatLevel: number; emotionalTemperature: number; turnNumber: number } }
   | { type: "pong" };

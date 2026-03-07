@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 
 const GRID_SIZE = 3;
-const FRAME_RATE_MS = 180;
+const FRAME_RATE_MS = 400;
 
 interface Props {
   gridUrl: string | null;
@@ -173,7 +173,7 @@ export function CinematicPlayer({ gridUrl, cutsceneUrl, sceneId, location }: Pro
       )}
 
       {currentFrame && !showCutscene ? (
-        <div className="cinema-frame cinema-frame--current">
+        <div className={`cinema-frame cinema-frame--current ${animationDone ? "cinema-frame--held" : ""}`}>
           <img src={currentFrame} alt="" />
         </div>
       ) : !showCutscene ? (
