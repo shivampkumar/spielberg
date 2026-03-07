@@ -34,9 +34,10 @@ export default function App() {
     sendText,
     setAudioHandler,
     setTurnCompleteHandler,
+    setPlaybackInfoProvider,
   } = useEngine();
 
-  const { playPcmChunk, ensureContext, waitForPlaybackEnd } = useAudioPlayback();
+  const { playPcmChunk, ensureContext, waitForPlaybackEnd, getPlaybackInfo } = useAudioPlayback();
   const { isMicOn, toggleMic } = useAudioStream(sendAudioChunk);
 
   useEffect(() => {
@@ -48,6 +49,11 @@ export default function App() {
     setTurnCompleteHandler(() => waitForPlaybackEnd());
     return () => setTurnCompleteHandler(null);
   }, [setTurnCompleteHandler, waitForPlaybackEnd]);
+
+  useEffect(() => {
+    setPlaybackInfoProvider(() => getPlaybackInfo());
+    return () => setPlaybackInfoProvider(null);
+  }, [setPlaybackInfoProvider, getPlaybackInfo]);
 
   const handleStart = useCallback(() => {
     ensureContext();
