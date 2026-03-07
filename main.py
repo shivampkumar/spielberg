@@ -1,5 +1,5 @@
 """SF Survival — Main server."""
-import asyncio, base64, json, logging, os, pathlib
+import asyncio, base64, json, logging, os, pathlib, re
 from dotenv import load_dotenv
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,6 +9,7 @@ from google.genai import types
 from gemini_live import GeminiLive, create_genai_client, MAX_QUEUE_SIZE
 from game_state import GameState, CHECKPOINTS, MIN_INTERACTIONS_PER_CHECKPOINT, NPC_REGISTRY
 from scene_generator import generate_scene_image
+from elevenlabs_tts import load_voice_map, get_voice_id, stream_speech
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO)
@@ -40,6 +41,7 @@ def load_asset_manifest():
     return scenes, characters
 
 SCENE_ASSETS, CHARACTER_ASSETS = load_asset_manifest()
+load_voice_map()
 
 _genai_client = None
 def get_genai_client():
@@ -116,7 +118,6 @@ async def websocket_endpoint(ws: WebSocket):
     video_q = asyncio.Queue(maxsize=MAX_QUEUE_SIZE)
     text_q = asyncio.Queue(maxsize=MAX_QUEUE_SIZE)
 
-    async def audio_out(data): await ws.send_bytes(data)
     tools, tool_map = build_game_tools(game_state, scene_queue, text_q)
     client = get_genai_client()
     gemini = GeminiLive(client=client, tools=tools, tool_mapping=tool_map)
@@ -210,9 +211,65 @@ async def websocket_endpoint(ws: WebSocket):
     ping_task = asyncio.create_task(ping())
     await ws.send_json({"type":"game_init","checkpoint":game_state.current_checkpoint(),"game_state":game_state.to_dict()})
 
+    tts_text_buffer = ""
+    tts_current_voice = None
+    tts_task: asyncio.Task | None = None
+
+    async def cancel_tts():
+        nonlocal tts_task
+        if tts_task and not tts_task.done():
+            tts_task.cancel()
+            try:
+                await tts_task
+            except asyncio.CancelledError:
+                pass
+        tts_task = None
+
+    def parse_npc_name(text):
+        match = re.match(r'^([A-Za-z][A-Za-z0-9 ]{0,20}):\s*', text)
+        if match:
+            return match.group(1), text[match.end():]
+        return None, text
+
     try:
-        async for event in gemini.start_session(audio_q, video_q, text_q, audio_out):
-            if event: await ws.send_json(event)
+        async for event in gemini.start_session(audio_q, video_q, text_q):
+            if not event:
+                continue
+
+            etype = event.get("type")
+
+            if etype == "gemini_text":
+                text = event["text"]
+                if not tts_text_buffer:
+                    npc_name, _ = parse_npc_name(text)
+                    tts_current_voice = get_voice_id(npc_name or "")
+                tts_text_buffer += text
+                await ws.send_json({"type": "gemini", "text": text})
+
+            elif etype == "turn_complete":
+                if tts_text_buffer.strip():
+                    buf = tts_text_buffer
+                    voice = tts_current_voice
+
+                    async def do_tts(t, v):
+                        try:
+                            await stream_speech(t, v, chunk_callback=lambda chunk: ws.send_bytes(chunk))
+                        except Exception as e:
+                            logger.error(f"TTS error: {e}")
+
+                    tts_task = asyncio.create_task(do_tts(buf, voice))
+                tts_text_buffer = ""
+                tts_current_voice = None
+                await ws.send_json(event)
+
+            elif etype == "interrupted":
+                await cancel_tts()
+                tts_text_buffer = ""
+                tts_current_voice = None
+                await ws.send_json(event)
+
+            else:
+                await ws.send_json(event)
     except Exception as e:
         logger.error(f"Session error: {e}")
         try:
@@ -220,6 +277,7 @@ async def websocket_endpoint(ws: WebSocket):
         except Exception:
             pass
     finally:
+        await cancel_tts()
         recv_task.cancel(); scene_task.cancel(); ping_task.cancel()
         try: await ws.close()
         except Exception: pass

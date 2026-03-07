@@ -17,6 +17,8 @@ RULES:
 - When a scene changes, speak as the new NPC immediately with a short greeting.
 - Let the player drive the conversation. NPCs react, they don't lecture.
 
+FORMATTING: Always prefix NPC dialogue with "CharacterName: dialogue" so the system can route to the correct voice.
+
 SF elements: Waymos, Pier 39 sea lions, tech bros in Patagonia vests, YC Demo Day, Mission burritos,
 BART delays, fog, $18 avocado toast, "disrupting" everything, tent cities next to $4M condos.
 
@@ -52,13 +54,11 @@ class GeminiLive:
         self.tool_mapping = tool_mapping or {}
         self.client = client or create_genai_client(project_id, location)
 
-    async def start_session(self, audio_input_queue, video_input_queue, text_input_queue, audio_output_callback, audio_interrupt_callback=None):
+    async def start_session(self, audio_input_queue, video_input_queue, text_input_queue):
         config = types.LiveConnectConfig(
-            response_modalities=[types.Modality.AUDIO],
-            speech_config=types.SpeechConfig(voice_config=types.VoiceConfig(prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Puck"))),
+            response_modalities=[types.Modality.TEXT],
             system_instruction=types.Content(parts=[types.Part(text=SYSTEM_PROMPT)]),
             input_audio_transcription=types.AudioTranscriptionConfig(),
-            output_audio_transcription=types.AudioTranscriptionConfig(),
             tools=self.tools,
             context_window_compression=types.ContextWindowCompressionConfig(
                 trigger_tokens=100000,
@@ -99,16 +99,11 @@ class GeminiLive:
                             if sc:
                                 if sc.model_turn:
                                     for p in sc.model_turn.parts:
-                                        if p.inline_data:
-                                            if inspect.iscoroutinefunction(audio_output_callback): await audio_output_callback(p.inline_data.data)
-                                            else: audio_output_callback(p.inline_data.data)
+                                        if p.text:
+                                            await eq.put({"type":"gemini_text","text":p.text})
                                 if sc.input_transcription and sc.input_transcription.text: await eq.put({"type":"user","text":sc.input_transcription.text})
-                                if sc.output_transcription and sc.output_transcription.text: await eq.put({"type":"gemini","text":sc.output_transcription.text})
                                 if sc.turn_complete: await eq.put({"type":"turn_complete"})
                                 if sc.interrupted:
-                                    if audio_interrupt_callback:
-                                        if inspect.iscoroutinefunction(audio_interrupt_callback): await audio_interrupt_callback()
-                                        else: audio_interrupt_callback()
                                     await eq.put({"type":"interrupted"})
                             if tc:
                                 frs = []

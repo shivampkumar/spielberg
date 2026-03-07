@@ -481,6 +481,11 @@ body {
 .live-subtitles {
   flex: 1;
   min-width: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
 }
 
 .subtitle-line {
