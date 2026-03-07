@@ -6,8 +6,8 @@ When working on microphone capture, audio playback, sample rate conversion, Audi
 ## Where It's Used
 - `frontend/media-handler.js` — `MediaHandler` class (mic capture + playback)
 - `frontend/pcm-processor.js` — AudioWorklet for PCM buffering
-- `frontend/main.js:93-95` — Mic toggle button handler
-- `frontend/gemini-client.js:61` — Binary audio sent via WebSocket
+- `frontend/main.js:113-115` — Mic toggle button handler
+- `frontend/gemini-client.js:84` — Binary audio sent via WebSocket
 - `gemini_live.py:67` — Server sends audio to Gemini as `audio/pcm;rate=16000`
 - `gemini_live.py:93-94` — Server receives audio bytes, sends to client
 

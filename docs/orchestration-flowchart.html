@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SF Survival — Orchestration Workflow</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --cream: #FAF7F2;
+    --paper: #F2EDE4;
+    --ink: #1C1917;
+    --ink-light: #57534E;
+    --ink-faint: #A8A29E;
+    --copper: #C2410C;
+    --copper-light: #FB923C;
+    --teal: #0F766E;
+    --teal-light: #2DD4BF;
+    --plum: #7E22CE;
+    --plum-light: #C084FC;
+    --rose: #BE123C;
+    --blue: #1D4ED8;
+    --blue-light: #60A5FA;
+    --shadow: rgba(28,25,23,0.06);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    padding: 72px 24px 48px;
+    position: relative;
+  }
+  .header::after {
+    content: '';
+    display: block;
+    width: 60px;
+    height: 3px;
+    background: var(--copper);
+    margin: 28px auto 0;
+    border-radius: 2px;
+  }
+  .header .overline {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--copper);
+    margin-bottom: 16px;
+  }
+  .header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 400;
+    line-height: 1.15;
+    color: var(--ink);
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  .header .subtitle {
+    font-size: 1.05rem;
+    color: var(--ink-light);
+    font-weight: 300;
+    max-width: 520px;
+    margin: 16px auto 0;
+  }
+
+  /* ── Main container ── */
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    padding: 24px 0 48px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--ink-light);
+  }
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── Flow timeline ── */
+  .timeline {
+    position: relative;
+    padding-left: 48px;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 18px;
+    top: 24px;
+    bottom: 24px;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--copper-light), var(--teal-light), var(--plum-light), var(--blue-light), var(--rose));
+    border-radius: 2px;
+  }
+
+  /* ── Step node ── */
+  .step {
+    position: relative;
+    margin-bottom: 6px;
+    animation: fadeUp 0.5s ease both;
+  }
+  .step:nth-child(1) { animation-delay: 0.05s; }
+  .step:nth-child(2) { animation-delay: 0.1s; }
+  .step:nth-child(3) { animation-delay: 0.15s; }
+  .step:nth-child(4) { animation-delay: 0.2s; }
+  .step:nth-child(5) { animation-delay: 0.25s; }
+  .step:nth-child(6) { animation-delay: 0.3s; }
+  .step:nth-child(7) { animation-delay: 0.35s; }
+  .step:nth-child(8) { animation-delay: 0.4s; }
+  .step:nth-child(9) { animation-delay: 0.45s; }
+  .step:nth-child(10) { animation-delay: 0.5s; }
+  .step:nth-child(11) { animation-delay: 0.55s; }
+  .step:nth-child(12) { animation-delay: 0.6s; }
+  .step:nth-child(13) { animation-delay: 0.65s; }
+  .step:nth-child(14) { animation-delay: 0.7s; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .step-dot {
+    position: absolute;
+    left: -48px;
+    top: 24px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 3px solid var(--cream);
+    box-shadow: 0 0 0 2px var(--ink-faint);
+    z-index: 2;
+  }
+  .step-dot.copper { background: var(--copper); box-shadow: 0 0 0 2px var(--copper); }
+  .step-dot.teal { background: var(--teal); box-shadow: 0 0 0 2px var(--teal); }
+  .step-dot.plum { background: var(--plum); box-shadow: 0 0 0 2px var(--plum); }
+  .step-dot.blue { background: var(--blue); box-shadow: 0 0 0 2px var(--blue); }
+  .step-dot.rose { background: var(--rose); box-shadow: 0 0 0 2px var(--rose); }
+
+  .step-card {
+    background: white;
+    border-radius: 12px;
+    padding: 24px 28px;
+    box-shadow: 0 1px 3px var(--shadow), 0 6px 24px var(--shadow);
+    border: 1px solid rgba(0,0,0,0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .step-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 6px var(--shadow), 0 12px 32px rgba(28,25,23,0.08);
+  }
+
+  .step-num {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .step-num.copper { color: var(--copper); }
+  .step-num.teal { color: var(--teal); }
+  .step-num.plum { color: var(--plum); }
+  .step-num.blue { color: var(--blue); }
+  .step-num.rose { color: var(--rose); }
+
+  .step-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.25rem;
+    font-weight: 400;
+    margin-bottom: 8px;
+    line-height: 1.3;
+  }
+
+  .step-body {
+    font-size: 0.92rem;
+    color: var(--ink-light);
+    font-weight: 300;
+    line-height: 1.7;
+  }
+  .step-body strong {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  /* ── Connector labels ── */
+  .connector {
+    padding: 10px 0 10px 8px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ink-faint);
+    letter-spacing: 0.5px;
+    position: relative;
+  }
+  .connector::before {
+    content: '|';
+    position: absolute;
+    left: -4px;
+    color: var(--ink-faint);
+    opacity: 0.3;
+  }
+
+  /* ── Branch box ── */
+  .branch {
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 6px 0;
+    border-left: 3px solid;
+  }
+  .branch.teal { border-color: var(--teal); }
+  .branch.rose { border-color: var(--rose); }
+  .branch.copper { border-color: var(--copper); }
+  .branch.plum { border-color: var(--plum); }
+
+  .branch-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .branch-label.teal { color: var(--teal); }
+  .branch-label.rose { color: var(--rose); }
+  .branch-label.copper { color: var(--copper); }
+  .branch-label.plum { color: var(--plum); }
+
+  .branch-text {
+    font-size: 0.88rem;
+    color: var(--ink-light);
+    font-weight: 300;
+  }
+
+  /* ── Loop indicator ── */
+  .loop-wrap {
+    position: relative;
+    border: 2px dashed var(--ink-faint);
+    border-radius: 16px;
+    padding: 20px 16px 16px;
+    margin: 12px 0;
+    opacity: 0.92;
+  }
+  .loop-label {
+    position: absolute;
+    top: -11px;
+    left: 24px;
+    background: var(--cream);
+    padding: 0 12px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  /* ── Parallel tracks ── */
+  .parallel {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .parallel-item {
+    background: var(--paper);
+    border-radius: 10px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .parallel-item .p-icon {
+    font-size: 1.4rem;
+    margin-bottom: 6px;
+  }
+  .parallel-item .p-label {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+  .parallel-item .p-detail {
+    font-size: 0.72rem;
+    color: var(--ink-faint);
+    font-weight: 300;
+  }
+
+  /* ── Section dividers ── */
+  .section-break {
+    text-align: center;
+    padding: 40px 0 12px;
+  }
+  .section-break .label {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+    color: var(--ink-faint);
+    position: relative;
+    display: inline-block;
+  }
+  .section-break .label::before,
+  .section-break .label::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 40px;
+    height: 1px;
+    background: var(--ink-faint);
+    opacity: 0.3;
+  }
+  .section-break .label::before { right: calc(100% + 14px); }
+  .section-break .label::after { left: calc(100% + 14px); }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center;
+    padding: 48px 24px;
+    font-size: 0.78rem;
+    color: var(--ink-faint);
+    font-weight: 300;
+  }
+  .footer a {
+    color: var(--copper);
+    text-decoration: none;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .timeline { padding-left: 36px; }
+    .step-dot { left: -36px; }
+    .timeline::before { left: 12px; }
+    .step-card { padding: 18px 20px; }
+    .parallel { grid-template-columns: 1fr; }
+    .legend { gap: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="overline">SF Survival</div>
+  <h1>How the Game Orchestrates Everything</h1>
+  <p class="subtitle">A plain-language walkthrough of what happens behind the scenes from the moment you press Start to the final verdict.</p>
+</div>
+
+<div class="container">
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--copper)"></div> You (the player)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div> Game system</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--plum)"></div> AI character</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div> Behind the scenes</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--rose)"></div> Decisions &amp; checks</div>
+  </div>
+
+  <!-- ═══════════════════ STARTING THE GAME ═══════════════════ -->
+
+  <div class="section-break"><span class="label">Starting the Game</span></div>
+
+  <div class="timeline">
+
+    <div class="step">
+      <div class="step-dot copper"></div>
+      <div class="step-card">
+        <div class="step-num copper">Step 1</div>
+        <div class="step-title">You press "Start Game"</div>
+        <div class="step-body">The title screen fades away. Cinematic text flashes across the screen: <strong>"SFO Airport. 6:47 PM."</strong> ... <strong>"$500 in your pocket."</strong> ... <strong>"A laptop. A dream."</strong></div>
+      </div>
+    </div>
+
+    <div class="connector">your microphone turns on</div>
+
+    <div class="step">
+      <div class="step-dot teal"></div>
+      <div class="step-card">
+        <div class="step-num teal">Step 2</div>
+        <div class="step-title">The game sets the stage</div>
+        <div class="step-body">A live connection opens between your browser and the game server. Your starting stats are set: <strong>$500 money, 0 reputation, 30 stress</strong>. The game picks the first character you'll meet and the first scene you'll see.</div>
+      </div>
+    </div>
+
+    <div class="connector">the AI gets its role</div>
+
+    <div class="step">
+      <div class="step-dot plum"></div>
+      <div class="step-card">
+        <div class="step-num plum">Step 3</div>
+        <div class="step-title">The AI becomes a character</div>
+        <div class="step-body">The game tells the AI: <em>"You are <strong>Ray</strong>, a tired, sarcastic airport shuttle driver. You're at SFO. Say something to the player."</em> The AI starts speaking as Ray in real-time voice.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════ THE CONVERSATION ═══════════════════ -->
+
+  <div class="section-break"><span class="label">The Conversation</span></div>
+
+  <div class="timeline">
+
+    <div class="step">
+      <div class="step-dot copper"></div>
+      <div class="step-card">
+        <div class="step-num copper">Step 4</div>
+        <div class="step-title">You talk (or type)</div>
+        <div class="step-body">You respond to the character however you want &mdash; by speaking into your microphone or typing a message. There are no right or wrong answers. It's a real conversation.</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-dot plum"></div>
+      <div class="step-card">
+        <div class="step-num plum">Step 5</div>
+        <div class="step-title">The AI responds in character</div>
+        <div class="step-body">The AI improvises a response as the current character, staying true to their personality. Ray might be sarcastic. Jen might be passive-aggressive. Victoria might cut right through your pitch. <strong>The AI speaks with real-time voice</strong> &mdash; you hear them talk, not just see text.</div>
+      </div>
+    </div>
+
+    <div class="connector">this back-and-forth repeats</div>
+
+    <div class="step">
+      <div class="step-dot blue"></div>
+      <div class="step-card">
+        <div class="step-num blue">Step 6</div>
+        <div class="step-title">Everything is tracked quietly</div>
+        <div class="step-body">While you're chatting, the game is quietly doing its job in the background:
+          <br><br>
+          <strong>Saving your progress</strong> &mdash; every time something changes, your stats are stored locally so nothing is lost if your connection drops.
+          <br><br>
+          <strong>Counting interactions</strong> &mdash; the game keeps track of how many meaningful exchanges you've had in this scene. You need at least 3 before the story can move forward.
+          <br><br>
+          <strong>Showing transcripts</strong> &mdash; everything you and the character say is written out on screen in real time.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════ MOVING THE STORY ═══════════════════ -->
+
+  <div class="section-break"><span class="label">Moving the Story Forward</span></div>
+
+  <div class="timeline">
+
+    <div class="step">
+      <div class="step-dot plum"></div>
+      <div class="step-card">
+        <div class="step-num plum">Step 7</div>
+        <div class="step-title">The AI asks to change the scene</div>
+        <div class="step-body">When the AI thinks the conversation has reached a natural turning point, it sends a request: <em>"The player chose to take the bus instead of the shuttle. Lower their money by $3, reduce their stress by 5. Move to the next scene."</em></div>
+      </div>
+    </div>
+
+    <div class="connector">the game checks the request</div>
+
+    <div class="step">
+      <div class="step-dot rose"></div>
+      <div class="step-card">
+        <div class="step-num rose">Step 8</div>
+        <div class="step-title">Safety checks kick in</div>
+        <div class="step-body">Before anything changes, the game runs several checks:</div>
+
+        <div style="margin-top: 16px;">
+          <div class="branch teal">
+            <div class="branch-label teal">Stat limits</div>
+            <div class="branch-text">No single choice can change money by more than $100, reputation by more than 20, or stress by more than 25. If the AI suggests bigger numbers, they get capped automatically.</div>
+          </div>
+
+          <div class="branch rose" style="margin-top: 8px;">
+            <div class="branch-label rose">Pacing check</div>
+            <div class="branch-text">Have you had at least 3 exchanges in this scene? If not, the scene change is blocked and the AI is told: <em>"Not yet &mdash; keep the conversation going."</em></div>
+          </div>
+
+          <div class="branch copper" style="margin-top: 8px;">
+            <div class="branch-label copper">Story boundaries</div>
+            <div class="branch-text">If the AI tries to jump to a later act (like skipping from the airport straight to Demo Day), the request is rejected. The story follows a fixed four-act structure.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector">if everything checks out...</div>
+
+    <div class="step">
+      <div class="step-dot teal"></div>
+      <div class="step-card">
+        <div class="step-num teal">Step 9</div>
+        <div class="step-title">Three things happen at once</div>
+        <div class="step-body">The scene change is approved. These all happen simultaneously, not one after another:</div>
+
+        <div class="parallel">
+          <div class="parallel-item">
+            <div class="p-icon">📊</div>
+            <div class="p-label">Stats update</div>
+            <div class="p-detail">Money, reputation, and stress change immediately. You see it on screen right away.</div>
+          </div>
+          <div class="parallel-item">
+            <div class="p-icon">🖼️</div>
+            <div class="p-label">New artwork loads</div>
+            <div class="p-detail">A scene image starts generating in the background. If it's slow, that's fine &mdash; it doesn't hold anything else up.</div>
+          </div>
+          <div class="parallel-item">
+            <div class="p-icon">🎭</div>
+            <div class="p-label">New character arrives</div>
+            <div class="p-detail">The AI gets a new role assignment and begins speaking as the next character.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-dot blue"></div>
+      <div class="step-card">
+        <div class="step-num blue">Step 10</div>
+        <div class="step-title">The story summary grows</div>
+        <div class="step-body">Every choice you make is added to a running summary: <em>"Took the bus. Met a barista named Marcus. Pitched the startup idea."</em> This summary follows you through the whole game. If you reconnect later, the AI reads it to remember where you left off.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════ ADVANCING ACTS ═══════════════════ -->
+
+  <div class="section-break"><span class="label">Advancing to the Next Act</span></div>
+
+  <div class="timeline">
+
+    <div class="step">
+      <div class="step-dot rose"></div>
+      <div class="step-card">
+        <div class="step-num rose">Step 11</div>
+        <div class="step-title">Moving between the four acts</div>
+        <div class="step-body">The game has four acts: <strong>Welcome to SF</strong>, <strong>The Hustle Begins</strong>, <strong>Demo Day or Bust</strong>, and <strong>The Verdict</strong>. Each act has its own cast of characters.
+          <br><br>When you advance to a new act, the game tells the AI who the new characters are and lets it pick one to introduce. For example, entering Act 2 might trigger: <em>"Available characters: Marcus the barista, Jen the roommate, DevBro Dave. Pick one to introduce."</em></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════ IF THINGS GO WRONG ═══════════════════ -->
+
+  <div class="section-break"><span class="label">If Something Goes Wrong</span></div>
+
+  <div class="timeline">
+
+    <div class="step">
+      <div class="step-dot blue"></div>
+      <div class="step-card">
+        <div class="step-num blue">Step 12</div>
+        <div class="step-title">Your connection drops</div>
+        <div class="step-body">Bad wifi, phone goes to sleep, browser refreshes &mdash; it happens. Here's what the game does:
+          <br><br>
+          <strong>1.</strong> The status turns orange: "Reconnecting..."
+          <br><strong>2.</strong> It tries to reconnect automatically, waiting a bit longer each time.
+          <br><strong>3.</strong> When the connection comes back, it sends your saved progress to the server.
+          <br><strong>4.</strong> The server rebuilds your session and tells the AI: <em>"The player is back. Here's their story so far."</em>
+          <br><strong>5.</strong> The AI picks up the conversation naturally.
+          <br><br>Your money, reputation, stress, and story progress are all preserved.</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-dot blue"></div>
+      <div class="step-card">
+        <div class="step-num blue">Step 13</div>
+        <div class="step-title">Other errors are shown, not hidden</div>
+        <div class="step-body">If the AI connection breaks, you see a message explaining what happened. If artwork fails to generate, your stats still update &mdash; the game keeps working. Nothing silently freezes anymore. You always know what's going on.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════ THE ENDING ═══════════════════ -->
+
+  <div class="section-break"><span class="label">How It Ends</span></div>
+
+  <div class="timeline">
+
+    <div class="step">
+      <div class="step-dot rose"></div>
+      <div class="step-card">
+        <div class="step-num rose">Step 14</div>
+        <div class="step-title">The game ends one of three ways</div>
+        <div class="step-body">
+
+          <div class="branch rose" style="margin-top: 8px;">
+            <div class="branch-label rose">Burnout</div>
+            <div class="branch-text">Your stress reaches 100%. The pressure of SF got to you. Game over.</div>
+          </div>
+
+          <div class="branch copper" style="margin-top: 8px;">
+            <div class="branch-label copper">Broke</div>
+            <div class="branch-text">Your money hits $0 before Demo Day. Can't survive SF without cash. Game over.</div>
+          </div>
+
+          <div class="branch teal" style="margin-top: 8px;">
+            <div class="branch-label teal">The Verdict</div>
+            <div class="branch-text">You made it through all four acts. The investors give their final decision based on how you played. You survived San Francisco.</div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="footer">
+  SF Survival &middot; Orchestration Workflow &middot; March 2026
+</div>
+
+</body>
+</html>
