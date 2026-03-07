@@ -1,5 +1,5 @@
 """SF Survival — Main server."""
-import asyncio, base64, json, logging, os
+import asyncio, base64, json, logging, os, pathlib
 from dotenv import load_dotenv
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,6 +19,27 @@ ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:8000").split(",
 app = FastAPI(title="SF Survival")
 app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 app.mount("/static", StaticFiles(directory="frontend"), name="static")
+
+ASSETS_DIR = pathlib.Path(__file__).parent / "data" / "assets"
+
+def load_asset_manifest():
+    manifest_path = ASSETS_DIR / "manifest.json"
+    with open(manifest_path) as f:
+        entries = json.load(f)["entries"]
+    scenes, characters = {}, {}
+    for e in entries:
+        if not e.get("available"):
+            continue
+        path = ASSETS_DIR / e["path"]
+        if not path.exists():
+            continue
+        if e["type"] == "grid" and "sceneId" in e:
+            scenes[e["sceneId"]] = str(path)
+        elif e["type"] == "portrait" and "characterId" in e and "mood" in e:
+            characters[(e["characterId"], e["mood"])] = str(path)
+    return scenes, characters
+
+SCENE_ASSETS, CHARACTER_ASSETS = load_asset_manifest()
 
 _genai_client = None
 def get_genai_client():
@@ -48,9 +69,12 @@ def build_game_tools(game_state, scene_queue, text_q):
             "advance_checkpoint": types.Schema(type="BOOLEAN", description="Advance to next checkpoint"),
             "npc_name": types.Schema(type="STRING", description="Name of the NPC in the new scene"),
             "npc_greeting": types.Schema(type="STRING", description="The NPC's opening line to the player"),
+            "scene_id": types.Schema(type="STRING", description="Reference scene asset ID. Available: " + ", ".join(SCENE_ASSETS.keys())),
+            "character_id": types.Schema(type="STRING", description="Reference character asset ID. Available: " + ", ".join(sorted({k[0] for k in CHARACTER_ASSETS.keys()}))),
+            "character_mood": types.Schema(type="STRING", description="Mood for character_id. Available moods vary by character."),
         }, required=["scene_description"]),
     )
-    async def advance_scene(scene_description, choice_made="", money_delta=0, reputation_delta=0, stress_delta=0, advance_checkpoint=False, npc_name="", npc_greeting=""):
+    async def advance_scene(scene_description, choice_made="", money_delta=0, reputation_delta=0, stress_delta=0, advance_checkpoint=False, npc_name="", npc_greeting="", scene_id="", character_id="", character_mood=""):
         if choice_made:
             game_state.make_choice(choice_made, money_delta, reputation_delta, stress_delta)
         if advance_checkpoint:
@@ -69,6 +93,13 @@ def build_game_tools(game_state, scene_queue, text_q):
             scene_data["npc_name"] = npc_name
         if npc_greeting:
             scene_data["npc_greeting"] = npc_greeting
+        ref_image = None
+        if scene_id and scene_id in SCENE_ASSETS:
+            ref_image = SCENE_ASSETS[scene_id]
+        elif character_id and character_mood:
+            ref_image = CHARACTER_ASSETS.get((character_id, character_mood))
+        if ref_image:
+            scene_data["reference_image_path"] = ref_image
         await scene_queue.put(scene_data)
         return json.dumps({"status": "ok", "game_state": game_state.to_dict(), "checkpoint": game_state.current_checkpoint()})
 
@@ -150,7 +181,7 @@ async def websocket_endpoint(ws: WebSocket):
                 # Image generation with timeout (best-effort)
                 try:
                     r = await asyncio.wait_for(
-                        generate_scene_image(sd["scene_description"], client=client),
+                        generate_scene_image(sd["scene_description"], client=client, reference_image_path=sd.get("reference_image_path")),
                         timeout=15.0
                     )
                     if r.get("image_base64"):
