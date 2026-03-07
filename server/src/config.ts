@@ -8,6 +8,8 @@ export const config = {
   googleApiKey: process.env.GOOGLE_AI_API_KEY || "",
   elevenLabsApiKey: process.env.ELEVENLABS_API_KEY || "",
   overshootApiKey: process.env.OVERSHOOT_API_KEY || "",
+  lyriaApiKey: process.env.LYRIA_API_KEY || process.env.GOOGLE_AI_API_KEY || "",
+  soundEnabled: process.env.SOUND_ENABLED !== "false",
   models: {
     classifier: "gemini-3-flash-preview",
     narrator: "gemini-3-flash-preview",

@@ -56,7 +56,7 @@ export function useVoice() {
     const blob = new Blob([bytes], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const audio = new Audio(url);
-    audio.play().catch(() => {});
+    audio.play().catch((e) => console.warn("[voice] Playback failed:", e));
     audio.onended = () => URL.revokeObjectURL(url);
   }, []);
 

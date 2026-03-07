@@ -9,10 +9,12 @@ import {
   getSessionScene,
 } from "./services/session-manager.js";
 import { getAssetStats } from "./services/asset-pipeline.js";
-import { generateVoice, transcribeAudio } from "./services/gemini.js";
-import { getCharacterVoiceId, getSceneAmbientEvents } from "./services/story-engine.js";
+import { generateVoice, generateSfx, transcribeAudio } from "./services/gemini.js";
+import { getCharacterVoiceId, getSceneAmbientEvents, getScene } from "./services/story-engine.js";
 import { OvershootSession } from "./services/overshoot.js";
-import type { ClientMessage, ServerMessage } from "../../shared/src/types.js";
+import { createLyriaClient, LyriaClient } from "./services/lyria-client.js";
+import { generateSoundDirectives } from "./services/sound-engine.js";
+import type { ClientMessage, ServerMessage, WorldState } from "../../shared/src/types.js";
 
 const app = express();
 app.use(cors());
@@ -36,6 +38,7 @@ interface ConnectionState {
   timerInterval: NodeJS.Timeout | null;
   overshoot: OvershootSession | null;
   currentSceneId: string | null;
+  lyriaClient: LyriaClient | null;
 }
 
 wss.on("connection", (ws) => {
@@ -46,6 +49,7 @@ wss.on("connection", (ws) => {
     timerInterval: null,
     overshoot: null,
     currentSceneId: null,
+    lyriaClient: null,
   };
   console.log("[ws] Client connected");
 
@@ -54,6 +58,8 @@ wss.on("connection", (ws) => {
     state.ambientTimers = [];
     if (state.timerInterval) clearInterval(state.timerInterval);
     state.overshoot?.stop();
+    state.lyriaClient?.disconnect();
+    state.lyriaClient = null;
   }
 
   function startAmbientEvents(sceneId: string) {
@@ -174,6 +180,23 @@ wss.on("connection", (ws) => {
             pollForImage(ws, session.id, sceneData.scene.id, 30);
             startAmbientEvents(sceneData.scene.id);
             voiceAllDialogue(ws, sceneData.scene.characters, sceneData.scene.id, sceneData.scene.description);
+            triggerSoundUpdateForConnection(ws, state, sceneData.scene.description, sceneData.scene.ambientDescription, sceneData.scene.description, session.worldState);
+          }
+
+          // Initialize Lyria music stream for this session
+          if (config.soundEnabled) {
+            createLyriaClient(
+              "neutral ambient, light tension, sparse piano, cinematic dark comedy",
+              (pcmBase64, sequence) => {
+                console.log("[sound] Sending music chunk, seq:", sequence, "size:", pcmBase64.length);
+                send(ws, { type: "sound_music", payload: { chunk: pcmBase64, sampleRate: 48000, channels: 2, sequence } });
+              },
+            ).then((client) => {
+              state.lyriaClient = client;
+              console.log("[sound] Lyria client ready for session");
+            }).catch((err) => {
+              console.warn("[sound] Failed to create Lyria client:", err);
+            });
           }
           break;
         }
@@ -216,6 +239,9 @@ wss.on("connection", (ws) => {
           if (nextSceneData?.scene) {
             voiceAllDialogue(ws, nextSceneData.scene.characters, result.playback.sceneId, result.playback.narration);
           }
+
+          const actionScene = getScene(result.playback.sceneId);
+          triggerSoundUpdateForConnection(ws, state, result.playback.narration, actionScene?.ambientDescription ?? "", actionScene?.description ?? "", result.worldState);
           break;
         }
 
@@ -272,6 +298,9 @@ wss.on("connection", (ws) => {
           if (voiceSceneData?.scene) {
             voiceAllDialogue(ws, voiceSceneData.scene.characters, voiceResult.playback.sceneId, voiceResult.playback.narration);
           }
+
+          const voiceScene = getScene(voiceResult.playback.sceneId);
+          triggerSoundUpdateForConnection(ws, state, voiceResult.playback.narration, voiceScene?.ambientDescription ?? "", voiceScene?.description ?? "", voiceResult.worldState);
           break;
         }
 
@@ -294,6 +323,50 @@ wss.on("connection", (ws) => {
     cleanup();
   });
 });
+
+// ─── Sound Update ──────────────────────────────────────────────────
+
+// Per-connection sound update: fire-and-forget, never blocks scene delivery
+function triggerSoundUpdateForConnection(
+  ws: WebSocket,
+  state: { lyriaClient: LyriaClient | null },
+  narration: string,
+  ambientDescription: string,
+  sceneDescription: string,
+  worldState: WorldState,
+) {
+  (async () => {
+    try {
+      if (!config.soundEnabled) return;
+
+      const directives = await generateSoundDirectives(
+        narration,
+        ambientDescription,
+        sceneDescription,
+        worldState,
+      );
+
+      // Update Lyria music
+      if (state.lyriaClient?.isConnected && directives.music) {
+        state.lyriaClient.updatePrompt(directives.music.prompt, directives.music.weights).catch(() => {});
+      }
+
+      // Generate and send SFX (fire-and-forward each)
+      for (const sfx of directives.sfx) {
+        generateSfx(sfx.prompt, sfx.duration_seconds).then((mp3Base64) => {
+          if (mp3Base64 && ws.readyState === WebSocket.OPEN) {
+            send(ws, {
+              type: "sound_sfx",
+              payload: { audio: mp3Base64, mimeType: "audio/mpeg", label: sfx.label },
+            });
+          }
+        }).catch(() => {});
+      }
+    } catch {
+      // Graceful degradation — game continues
+    }
+  })();
+}
 
 // ─── Voice All Dialogue ─────────────────────────────────────────────
 

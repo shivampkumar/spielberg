@@ -351,3 +351,39 @@ export async function generateVoice(
     return null;
   }
 }
+
+// ─── Sound Effects Generation (ElevenLabs) ─────────────────────────
+
+export async function generateSfx(
+  prompt: string,
+  durationSeconds: number,
+): Promise<string | null> {
+  if (!config.elevenLabsApiKey) return null;
+
+  try {
+    const response = await fetch("https://api.elevenlabs.io/v1/sound-generation", {
+      method: "POST",
+      headers: {
+        "xi-api-key": config.elevenLabsApiKey,
+        "Content-Type": "application/json",
+        "Accept": "audio/mpeg",
+      },
+      body: JSON.stringify({
+        text: prompt,
+        duration_seconds: Math.max(1, Math.min(22, durationSeconds)),
+        prompt_influence: 0.3,
+      }),
+    });
+
+    if (!response.ok) {
+      console.warn(`[elevenlabs-sfx] ${response.status}: ${await response.text()}`);
+      return null;
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    return Buffer.from(arrayBuffer).toString("base64");
+  } catch (error) {
+    console.warn("[elevenlabs-sfx] SFX generation failed:", error);
+    return null;
+  }
+}

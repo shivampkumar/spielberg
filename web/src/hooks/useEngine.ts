@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from "react";
+import { useSoundEngine } from "./useSoundEngine.js";
 
 export type MacroFuture = "pivot" | "viral" | "lawsuit" | "spin" | "honest" | "failure";
 
@@ -54,6 +55,8 @@ export function useEngine() {
   const onVoiceAudioRef = useRef<((audio: string, mime: string) => void) | null>(null);
   const ambientIdRef = useRef(0);
 
+  const { initAudio, enqueueMusicChunk, playSfx, stopMusic } = useSoundEngine();
+
   const connect = useCallback(() => {
     if (wsRef.current?.readyState === WebSocket.OPEN) return;
 
@@ -64,6 +67,7 @@ export function useEngine() {
 
     ws.onopen = () => {
       setConnectionState("connected");
+      initAudio();
       ws.send(JSON.stringify({
         type: "start_session",
         payload: { storyId: "noir-detective" },
@@ -144,6 +148,16 @@ export function useEngine() {
           setIsProcessing(false);
           break;
 
+        case "sound_music":
+          console.log("[ws] Received sound_music chunk");
+          enqueueMusicChunk(msg.payload.chunk, msg.payload.sampleRate, msg.payload.channels, msg.payload.sequence);
+          break;
+
+        case "sound_sfx":
+          console.log("[ws] Received sound_sfx:", msg.payload);
+          playSfx(msg.payload.audio, msg.payload.mimeType);
+          break;
+
         case "pong":
           break;
       }
@@ -152,6 +166,7 @@ export function useEngine() {
     ws.onclose = () => {
       setConnectionState("disconnected");
       setStatusText("Connection lost. Refresh to reconnect.");
+      stopMusic();
     };
 
     ws.onerror = () => {

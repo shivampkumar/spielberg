@@ -33,9 +33,8 @@ export default function App() {
     return () => setVoiceHandler(null);
   }, [setVoiceHandler, playAudio]);
 
-  useEffect(() => {
-    connect();
-  }, [connect]);
+  // Don't auto-connect — wait for user click on "Start the Clock"
+  // so the browser allows AudioContext + audio playback (requires user gesture).
 
   const previousScene = useMemo(() => {
     if (sceneHistory.length < 2) return null;
