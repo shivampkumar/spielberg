@@ -5,3 +5,6 @@ websockets
 python-dotenv
 python-multipart
 httpx
+pytest
+pytest-asyncio
+pytest-timeout
