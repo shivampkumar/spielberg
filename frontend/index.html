@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SF Survival</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="game-container">
+        <div id="title-screen" class="screen">
+            <div class="title-content">
+                <h1 class="game-title">SF SURVIVAL</h1>
+                <p class="subtitle">$500. A laptop. A dream. Can you survive San Francisco?</p>
+                <button id="startBtn" class="btn btn-primary btn-lg">Start Game</button>
+            </div>
+        </div>
+
+        <div id="game-screen" class="screen hidden">
+            <div class="scene-panel">
+                <div id="scene-image" class="scene-image">
+                    <div id="scene-placeholder" class="placeholder"><span class="loading-text">Generating scene...</span></div>
+                    <img id="scene-img" class="hidden" alt="Scene">
+                </div>
+                <div id="scene-overlay" class="scene-overlay">
+                    <div id="checkpoint-title" class="checkpoint-title"></div>
+                </div>
+            </div>
+            <div class="hud">
+                <div class="stat">💰 $<span id="money">500</span></div>
+                <div class="stat">⭐ <span id="reputation">0</span></div>
+                <div class="stat">😰 <span id="stress">30</span>%</div>
+                <div class="stat status-indicator">
+                    <span id="status-dot" class="dot disconnected"></span>
+                    <span id="status-text">Offline</span>
+                </div>
+            </div>
+            <div class="dialogue-panel"><div id="transcript" class="transcript"></div></div>
+            <div class="controls-panel">
+                <button id="micBtn" class="btn btn-mic">🎤 Talk</button>
+                <input type="text" id="textInput" placeholder="Type your choice..." />
+                <button id="sendBtn" class="btn btn-send">Send</button>
+                <button id="disconnectBtn" class="btn btn-danger">✕</button>
+            </div>
+        </div>
+
+        <div id="gameover-screen" class="screen hidden">
+            <div class="title-content">
+                <h1 class="game-title" id="gameover-title">GAME OVER</h1>
+                <p id="gameover-message" class="subtitle"></p>
+                <button id="restartBtn" class="btn btn-primary btn-lg">Try Again</button>
+            </div>
+        </div>
+    </div>
+    <script src="/static/media-handler.js"></script>
+    <script src="/static/gemini-client.js"></script>
+    <script src="/static/main.js"></script>
+</body>
+</html>
