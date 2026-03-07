@@ -19,11 +19,12 @@ const gemini=new GeminiClient({
         if(typeof ev.data==="string"){try{handleMsg(JSON.parse(ev.data))}catch(e){console.error(e)}}
         else media.playAudio(ev.data)
     },
-    onClose:()=>{statusDot.className="dot disconnected";statusText.textContent="Offline"},
+    onClose:()=>{statusDot.className="dot reconnecting";statusText.textContent="Reconnecting..."},
     onError:()=>{statusText.textContent="Error"}
 });
 
 function handleMsg(m){
+    if(m.type==="ping") return;
     if(m.type==="game_init"){updateHUD(m.game_state);if(m.checkpoint){checkpointTitle.textContent=m.checkpoint.title;addSys(m.checkpoint.description)}}
     else if(m.type==="scene_update"){updateHUD(m.game_state);if(m.image_base64){sceneImg.src=`data:image/png;base64,${m.image_base64}`;sceneImg.classList.remove("hidden");scenePlaceholder.classList.add("hidden")}if(m.game_state&&!m.game_state.alive)setTimeout(()=>showGameOver(m.game_state),2000)}
     else if(m.type==="gemini"){
@@ -89,7 +90,7 @@ startBtn.onclick=async()=>{
 
 restartBtn.onclick=()=>{gameoverScreen.classList.add("hidden");titleScreen.classList.remove("hidden");transcript.innerHTML="";sceneImg.classList.add("hidden");scenePlaceholder.classList.remove("hidden");gemini.disconnect()};
 micBtn.onclick=async()=>{
-    if(media.isRecording){media.stopAudio();micBtn.textContent="🎤 Talk";micBtn.classList.remove("recording")}
+    if(media.isRecording){media.stopAudio();gemini.sendAudioStreamEnd();micBtn.textContent="🎤 Talk";micBtn.classList.remove("recording")}
     else{await media.startAudio(d=>{if(gemini.isConnected())gemini.send(d)});micBtn.textContent="⏹ Stop";micBtn.classList.add("recording")}
 };
 sendBtn.onclick=sendText;textInput.onkeypress=e=>{if(e.key==="Enter")sendText()};

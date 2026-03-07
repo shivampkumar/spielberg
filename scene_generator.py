@@ -1,21 +1,13 @@
 """Scene image generation via Gemini API."""
-import base64, os, logging
-from google import genai
+import base64, logging
 from google.genai import types
 
 logger = logging.getLogger(__name__)
 
-_client = None
-def _get_client():
-    global _client
-    if _client is None:
-        _client = genai.Client(api_key=os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
-    return _client
 
-async def generate_scene_image(prompt, style_prefix="pixel art, 2D game style, vibrant colors, "):
+async def generate_scene_image(prompt, client, style_prefix="pixel art, 2D game style, vibrant colors, "):
     full_prompt = f"{style_prefix}{prompt}"
     try:
-        client = _get_client()
         response = await client.aio.models.generate_content(
             model="gemini-2.5-flash-image",
             contents=full_prompt,
