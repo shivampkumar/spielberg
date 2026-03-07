@@ -57,6 +57,19 @@ export function useEngine() {
     const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
     wsRef.current = ws;
 
+    // Forward console.log/warn/error to server terminal
+    const fwd = (level: "log" | "warn" | "error") => {
+      const orig = console[level].bind(console);
+      console[level] = (...args: unknown[]) => {
+        orig(...args);
+        const msg = args.map((a) => (typeof a === "object" ? JSON.stringify(a) : String(a))).join(" ");
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "log", payload: { level, msg } }));
+        }
+      };
+    };
+    fwd("log"); fwd("warn"); fwd("error");
+
     ws.onopen = () => {
       setConnectionState("connected");
       ws.send(JSON.stringify({
@@ -85,14 +98,28 @@ export function useEngine() {
 
         case "transcript": {
           const text: string = msg.payload.text;
-          const clean = text.replace(/\[SCENE:\w+\]/g, "").trim();
+          let clean = text.replace(/\[SCENE:\w+\]/g, "").trim();
+          if (!clean) break;
+
+          // Detect speaker from raw text before stripping
+          const speaker = detectSpeaker(clean);
+
+          // Strip speaker announcement prefixes from subtitle display
+          clean = clean
+            .replace(/^(the\s+)?waymo(\s+ai)?(\s+speaks)?[:\s]*/i, "")
+            .replace(/^zara[:\s]*/i, "")
+            .replace(/^marcus[:\s]*/i, "")
+            .replace(/^(the\s+)?investor[:\s]*/i, "")
+            .replace(/^(the\s+)?tiktoker[:\s]*/i, "")
+            .replace(/^\(?(narrator|narration)\)?[:\s]*/i, "")
+            .replace(/^(across the street[:\s]*|from the phone[:\s]*|from the car[:\s]*)/i, "")
+            .trim();
+
           if (clean) {
             setTranscript((prev) => {
               const last = prev[prev.length - 1];
-              // Accumulate chunks into the current line, space-separated
               if (last !== undefined && !last.startsWith("▸")) {
                 const joined = last + (last.endsWith(" ") ? "" : " ") + clean;
-                // Break into a new line if current line gets too long
                 if (joined.length > 200) {
                   return [...prev.slice(-4), clean];
                 }
@@ -100,21 +127,20 @@ export function useEngine() {
               }
               return [...prev.slice(-4), clean];
             });
+          }
 
-            // Detect who is speaking from the text
-            const speaker = detectSpeaker(clean);
-            if (speaker) {
-              const portraitUrl = sceneMetadata?.portraitUrls[speaker] || null;
-              setSpeakingCharacter({ characterId: speaker, portraitUrl });
+          if (speaker) {
+            const portraitUrl = sceneMetadata?.portraitUrls[speaker] || null;
+            setSpeakingCharacter({ characterId: speaker, portraitUrl });
 
-              if (speakerTimeoutRef.current) clearTimeout(speakerTimeoutRef.current);
-              speakerTimeoutRef.current = setTimeout(() => setSpeakingCharacter(null), 4000);
-            }
+            if (speakerTimeoutRef.current) clearTimeout(speakerTimeoutRef.current);
+            speakerTimeoutRef.current = setTimeout(() => setSpeakingCharacter(null), 4000);
           }
           break;
         }
 
         case "turn_complete": {
+          console.log(`[engine] turn_complete — user's turn now`);
           setIsGeminiSpeaking(false);
           setIsUserTurn(true);
           // Start a fresh subtitle line after each AI turn
@@ -127,11 +153,12 @@ export function useEngine() {
         }
 
         case "scene_metadata":
+          console.log(`[engine] scene_metadata:`, msg.payload.sceneId, `grid=${msg.payload.gridUrl}`, `cutscene=${msg.payload.cutsceneUrl}`, `portraits=${Object.keys(msg.payload.portraitUrls).length}`);
           setSceneMetadata(msg.payload);
           break;
 
         case "scene_preload":
-          // Fallback: if no pre-gen grid, use live-generated image
+          console.log(`[engine] scene_preload: ${msg.payload.sceneId} → ${msg.payload.imageUrl}`);
           setSceneMetadata((prev) => {
             if (!prev) return prev;
             if (prev.gridUrl) return prev;

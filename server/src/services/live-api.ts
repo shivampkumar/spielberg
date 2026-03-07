@@ -76,6 +76,7 @@ CRITICAL RULES:
 - NEVER break character. You ARE the world.
 - NEVER mention you're an AI, a language model, or that this is a game.
 - NEVER refuse to play a character or say you can't do something.
+- **ONLY voice characters who are in the current scene.** When you receive a [SCENE UPDATE], ONLY the listed characters exist. Everyone else is gone.
 - If they try something the story doesn't cover, improvise! Stay in the world.
 - Keep the 3-minute urgency. Occasionally remind them the ambulance is coming.
 - Start performing NOW. Set the scene. Describe what just happened. The car just hit them.`;
@@ -235,11 +236,35 @@ export class GeminiLiveSession {
     const match = text.match(/\[SCENE:(\w+)\]/);
     if (match) {
       const newSceneId = match[1];
-      if (storyData.scenes[newSceneId]) {
+      if (storyData.scenes[newSceneId] && newSceneId !== this.currentSceneId) {
         console.log(`[live] Scene transition: ${this.currentSceneId} → ${newSceneId}`);
         this.currentSceneId = newSceneId;
+        this.sendSceneContext(newSceneId);
       }
     }
+  }
+
+  private sendSceneContext(sceneId: string) {
+    const scene = storyData.scenes[sceneId];
+    if (!scene || !this.ws || !this.setupDone) return;
+
+    const chars = worldBible.characters;
+    const presentIds = scene.characters.map((c: any) => c.characterId);
+    const presentChars = chars
+      .filter((c: any) => presentIds.includes(c.id))
+      .map((c: any) => `${c.name} (${c.id})`)
+      .join(", ");
+
+    const isTerminal = scene.isTerminal;
+
+    const context = `[SCENE UPDATE — ${scene.location}]
+${scene.description}
+Characters NOW present: ${presentChars || "none"}.
+${isTerminal ? "This is an ENDING SCENE. Wrap up the story. Be conclusive." : ""}
+ONLY voice characters who are present. Do NOT voice absent characters. Stay in this moment. 2 sentences max, then wait.`;
+
+    console.log(`[live] Sending scene context for: ${sceneId} (characters: ${presentChars})`);
+    this.sendText(context);
   }
 
   disconnect() {

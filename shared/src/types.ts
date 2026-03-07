@@ -190,6 +190,7 @@ export type ClientMessage =
   | { type: "audio_chunk"; payload: { audio: string } }
   | { type: "voice_input"; payload: { audio: string; mimeType: string } }
   | { type: "camera_frame"; payload: { image: string; mimeType: string } }
+  | { type: "log"; payload: { level: "log" | "warn" | "error"; msg: string } }
   | { type: "ping" };
 
 export type ServerMessage =

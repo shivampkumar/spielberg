@@ -277,6 +277,12 @@ wss.on("connection", (ws) => {
           break;
         }
 
+        case "log": {
+          const prefix = msg.payload.level === "error" ? "❌" : msg.payload.level === "warn" ? "⚠️" : "🌐";
+          console.log(`${prefix} [browser] ${msg.payload.msg}`);
+          break;
+        }
+
         case "ping": {
           send(ws, { type: "pong" });
           break;

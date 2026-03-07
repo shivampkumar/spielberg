@@ -20,6 +20,9 @@ export function CinematicPlayer({ gridUrl, cutsceneUrl, sceneId, location }: Pro
   const videoRef = useRef<HTMLVideoElement>(null);
   const animRef = useRef<number | null>(null);
   const lastFrameTime = useRef(0);
+
+  const prevGridUrl = useRef<string | null>(null);
+  const prevCutsceneUrl = useRef<string | null>(null);
   const prevSceneId = useRef<string | null>(null);
 
   const splitGridIntoFrames = useCallback(
@@ -52,7 +55,16 @@ export function CinematicPlayer({ gridUrl, cutsceneUrl, sceneId, location }: Pro
     [],
   );
 
-  // Scene transition: show cutscene or location card
+  // Play cutscene when cutsceneUrl appears or changes
+  useEffect(() => {
+    if (!cutsceneUrl || cutsceneUrl === prevCutsceneUrl.current) return;
+    prevCutsceneUrl.current = cutsceneUrl;
+    console.log(`[cinema] Playing cutscene: ${cutsceneUrl}`);
+    setShowCutscene(true);
+    setShowLocationCard(false);
+  }, [cutsceneUrl]);
+
+  // Show location card on scene change (only if no cutscene)
   useEffect(() => {
     if (sceneId === prevSceneId.current) return;
     prevSceneId.current = sceneId;
@@ -61,32 +73,33 @@ export function CinematicPlayer({ gridUrl, cutsceneUrl, sceneId, location }: Pro
     setCurrentFrameIdx(0);
     setAnimationDone(false);
 
-    if (cutsceneUrl) {
-      setShowCutscene(true);
-      setShowLocationCard(false);
-    } else {
-      setShowCutscene(false);
+    if (!cutsceneUrl && location) {
+      console.log(`[cinema] Location card: ${location}`);
       setShowLocationCard(true);
       setTimeout(() => setShowLocationCard(false), 2500);
     }
-  }, [sceneId, cutsceneUrl]);
+  }, [sceneId, cutsceneUrl, location]);
 
-  // Load grid image and split into frames
+  // Load grid and split into frames when gridUrl appears or changes
   useEffect(() => {
-    if (!gridUrl) return;
+    if (!gridUrl || gridUrl === prevGridUrl.current) return;
+    prevGridUrl.current = gridUrl;
 
+    console.log(`[cinema] Loading grid: ${gridUrl}`);
     let cancelled = false;
     splitGridIntoFrames(gridUrl).then((newFrames) => {
       if (cancelled) return;
+      console.log(`[cinema] Grid → ${newFrames.length} frames`);
       setFrames(newFrames);
       setCurrentFrameIdx(0);
       setAnimationDone(false);
+      lastFrameTime.current = 0;
     });
 
     return () => { cancelled = true; };
   }, [gridUrl, splitGridIntoFrames]);
 
-  // Animate: play frames 1→9 once, then HOLD on frame 9
+  // Animate: play frames 1→9 once, then hold on frame 9
   useEffect(() => {
     if (frames.length <= 1 || animationDone) return;
 
@@ -100,7 +113,7 @@ export function CinematicPlayer({ gridUrl, cutsceneUrl, sceneId, location }: Pro
           const next = prev + 1;
           if (next >= frames.length) {
             setAnimationDone(true);
-            return prev; // Hold on last frame
+            return prev;
           }
           return next;
         });
@@ -118,8 +131,13 @@ export function CinematicPlayer({ gridUrl, cutsceneUrl, sceneId, location }: Pro
     };
   }, [frames, animationDone]);
 
-  // Handle cutscene video end
   const handleVideoEnd = useCallback(() => {
+    console.log(`[cinema] Cutscene ended → grid`);
+    setShowCutscene(false);
+  }, []);
+
+  const handleVideoError = useCallback((e: React.SyntheticEvent<HTMLVideoElement>) => {
+    console.error(`[cinema] Cutscene ERROR:`, (e.target as HTMLVideoElement).error);
     setShowCutscene(false);
   }, []);
 
@@ -129,7 +147,6 @@ export function CinematicPlayer({ gridUrl, cutsceneUrl, sceneId, location }: Pro
     <div className="cinema-player">
       <canvas ref={canvasRef} style={{ display: "none" }} />
 
-      {/* Cutscene video layer */}
       {showCutscene && cutsceneUrl && (
         <div className="cinema-cutscene">
           <video
@@ -139,20 +156,18 @@ export function CinematicPlayer({ gridUrl, cutsceneUrl, sceneId, location }: Pro
             muted={false}
             playsInline
             onEnded={handleVideoEnd}
-            onError={handleVideoEnd}
+            onError={handleVideoError}
             className="cinema-cutscene-video"
           />
         </div>
       )}
 
-      {/* Location card transition */}
       {showLocationCard && location && (
         <div className="cinema-location-card">
           <span className="cinema-location-text">{location}</span>
         </div>
       )}
 
-      {/* Grid frame */}
       {currentFrame && !showCutscene ? (
         <div className="cinema-frame cinema-frame--current">
           <img src={currentFrame} alt="" />
