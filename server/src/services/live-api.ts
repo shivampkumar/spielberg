@@ -100,11 +100,10 @@ CRITICAL RULES:
 - Start performing NOW. A character reacts to what just happened — the car just hit the founder. No narration, just characters talking.`;
 }
 
-export type LiveEventType = "audio" | "text" | "turn_complete" | "setup_complete" | "error" | "closed";
+export type LiveEventType = "text" | "turn_complete" | "setup_complete" | "error" | "closed";
 
 interface LiveEvent {
   type: LiveEventType;
-  audio?: string;
   text?: string;
   error?: string;
 }
@@ -163,16 +162,11 @@ export class GeminiLiveSession {
           if (msg.serverContent) {
             const parts = msg.serverContent.modelTurn?.parts || [];
             for (const part of parts) {
-              if (part.inlineData?.mimeType?.startsWith("audio/")) {
-                this.emit({ type: "audio", audio: part.inlineData.data });
+              if (part.text) {
+                this.textBuffer += part.text;
+                this.emit({ type: "text", text: part.text });
+                this.checkForSceneTransition(part.text);
               }
-            }
-
-            if (msg.serverContent.outputTranscription?.text) {
-              const text = msg.serverContent.outputTranscription.text;
-              this.textBuffer += text;
-              this.emit({ type: "text", text });
-              this.checkForSceneTransition(text);
             }
 
             if (msg.serverContent.turnComplete) {
@@ -192,7 +186,7 @@ export class GeminiLiveSession {
       });
 
       this.ws.on("close", (code, reason) => {
-        console.log(`[live] Closed: ${code} ${reason.toString()}`);
+        console.log(`[live] Closed: ${code} ${reason.toString()} (audio chunks sent: ${this.audioChunkCount})`);
         this.setupDone = false;
         this.emit({ type: "closed" });
       });
@@ -208,16 +202,8 @@ export class GeminiLiveSession {
       setup: {
         model: `models/${config.models.live}`,
         generationConfig: {
-          responseModalities: ["AUDIO"],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: {
-                voiceName: "Puck",
-              },
-            },
-          },
+          responseModalities: ["TEXT"],
         },
-        outputAudioTranscription: {},
         systemInstruction: {
           parts: [{ text: prompt }],
         },
@@ -225,8 +211,20 @@ export class GeminiLiveSession {
     }));
   }
 
+  private audioChunkCount = 0;
+
   sendAudio(pcmBase64: string) {
-    if (!this.ws || !this.setupDone) return;
+    if (!this.ws || !this.setupDone) {
+      if (this.audioChunkCount === 0) {
+        console.log(`[live] sendAudio called but not ready (ws=${!!this.ws}, setup=${this.setupDone})`);
+      }
+      return;
+    }
+
+    this.audioChunkCount++;
+    if (this.audioChunkCount <= 3 || this.audioChunkCount % 50 === 0) {
+      console.log(`[live] sendAudio chunk #${this.audioChunkCount}, bytes=${pcmBase64.length}, wsState=${this.ws.readyState}`);
+    }
 
     this.ws.send(JSON.stringify({
       realtimeInput: {
