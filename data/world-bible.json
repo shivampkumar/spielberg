@@ -41,15 +41,6 @@
       "role": "judge / power broker",
       "voiceStyle": "Measured, quiet authority. Long pauses. When he speaks, it matters.",
       "elevenLabsVoiceId": "VR6AewLTigWG4xSOukaG"
-    },
-    {
-      "id": "narrator",
-      "name": "Narrator",
-      "appearance": "Unseen.",
-      "personality": "Sardonic, aware this is absurd. Narrates like a nature documentary about Silicon Valley. Finds the dark humor in everything.",
-      "role": "narrator",
-      "voiceStyle": "Dry, witty, documentary narrator. Like Werner Herzog narrating a tech startup implosion.",
-      "elevenLabsVoiceId": "TxGEqnHWrfWFTfGW9XjX"
     }
   ]
 }
