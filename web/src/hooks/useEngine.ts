@@ -41,6 +41,7 @@ export function useEngine() {
   const [sceneMetadata, setSceneMetadata] = useState<SceneMetadata | null>(null);
   const [speakingCharacter, setSpeakingCharacter] = useState<SpeakingCharacter | null>(null);
   const [isGeminiSpeaking, setIsGeminiSpeaking] = useState(false);
+  const [isUserTurn, setIsUserTurn] = useState(false);
   const [errorText, setErrorText] = useState("");
 
   const wsRef = useRef<WebSocket | null>(null);
@@ -78,6 +79,7 @@ export function useEngine() {
 
         case "audio_response":
           setIsGeminiSpeaking(true);
+          setIsUserTurn(false);
           onAudioRef.current?.(msg.payload.audio);
           break;
 
@@ -113,11 +115,12 @@ export function useEngine() {
         }
 
         case "turn_complete": {
+          setIsGeminiSpeaking(false);
+          setIsUserTurn(true);
           // Start a fresh subtitle line after each AI turn
           setTranscript((prev) => {
             const last = prev[prev.length - 1];
             if (!last || last.startsWith("▸")) return prev;
-            // Add separator so next chunk starts fresh
             return [...prev.slice(-4), ""];
           });
           break;
@@ -170,11 +173,7 @@ export function useEngine() {
     onAudioRef.current = handler;
   }, []);
 
-  useEffect(() => {
-    if (!isGeminiSpeaking) return;
-    const timer = setTimeout(() => setIsGeminiSpeaking(false), 2000);
-    return () => clearTimeout(timer);
-  }, [isGeminiSpeaking]);
+  // isGeminiSpeaking is cleared by turn_complete, not a timer
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -193,6 +192,7 @@ export function useEngine() {
     sceneMetadata,
     speakingCharacter,
     isGeminiSpeaking,
+    isUserTurn,
     errorText,
     connect,
     sendAudioChunk,

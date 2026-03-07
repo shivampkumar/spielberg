@@ -20,7 +20,7 @@ export function CinematicPlayer({ gridUrl, cutsceneUrl, sceneId, location }: Pro
   const videoRef = useRef<HTMLVideoElement>(null);
   const animRef = useRef<number | null>(null);
   const lastFrameTime = useRef(0);
-  const prevSceneId = useRef(sceneId);
+  const prevSceneId = useRef<string | null>(null);
 
   const splitGridIntoFrames = useCallback(
     async (url: string): Promise<string[]> => {

@@ -47,7 +47,10 @@ function loadManifest() {
     try {
       manifest = JSON.parse(readFileSync(manifestPath, "utf-8"));
       const available = manifest!.entries.filter((e) => e.available).length;
-      console.log(`[assets] Manifest loaded: ${available}/${manifest!.entries.length} assets available`);
+      const grids = manifest!.entries.filter((e) => e.type === "grid" && e.available).length;
+      const portraits = manifest!.entries.filter((e) => e.type === "portrait" && e.available).length;
+      const cutscenes = manifest!.entries.filter((e) => e.type === "cutscene" && e.available).length;
+      console.log(`[assets] Manifest loaded: ${available} assets (${grids} grids, ${portraits} portraits, ${cutscenes} cutscenes)`);
     } catch {
       console.warn("[assets] Failed to parse manifest.json");
     }
@@ -103,10 +106,15 @@ interface ConnectionState {
 
 function sendSceneMetadata(ws: WebSocket, sceneId: string) {
   const scene = getScene(sceneId);
-  if (!scene) return;
+  if (!scene) {
+    console.warn(`[assets] No scene found for '${sceneId}'`);
+    return;
+  }
 
   const { gridUrl, cutsceneUrl } = getSceneAssetUrls(sceneId);
   const portraitUrls = getPortraitUrls(sceneId);
+
+  console.log(`[assets] Scene '${sceneId}': grid=${gridUrl || "NONE"}, cutscene=${cutsceneUrl || "NONE"}, portraits=${Object.keys(portraitUrls).length}`);
 
   send(ws, {
     type: "scene_metadata",
@@ -186,6 +194,9 @@ wss.on("connection", (ws) => {
       switch (msg.type) {
         case "start_session": {
           console.log("[ws] Starting live session...");
+
+          // Reload manifest in case assets were generated after server start
+          loadManifest();
 
           const live = new GeminiLiveSession("street_impact");
           state.live = live;

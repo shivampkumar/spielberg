@@ -27,6 +27,7 @@ export default function App() {
     sceneMetadata,
     speakingCharacter,
     isGeminiSpeaking,
+    isUserTurn,
     errorText,
     connect,
     sendAudioChunk,
@@ -108,8 +109,16 @@ export default function App() {
         </div>
       )}
 
-      {/* Layer 3: Character portrait + subtitles */}
+      {/* Layer 3: Turn indicator + Character portrait + subtitles */}
       <div className="live-dialogue-area">
+        {/* Turn indicator */}
+        {isUserTurn && (
+          <div className="turn-indicator">
+            <div className="turn-indicator-pulse" />
+            <span className="turn-indicator-text">YOUR TURN — SPEAK</span>
+          </div>
+        )}
+
         {/* Character portrait */}
         {speakingCharacter && speakingCharacter.portraitUrl && (
           <div className="char-portrait">
@@ -140,7 +149,7 @@ export default function App() {
       {/* Layer 4: Controls */}
       <div className="live-controls">
         <button
-          className={`live-mic ${isMicOn ? "live-mic--on" : ""} ${isGeminiSpeaking ? "live-mic--listening" : ""}`}
+          className={`live-mic ${isMicOn ? "live-mic--on" : ""} ${isGeminiSpeaking ? "live-mic--listening" : ""} ${isUserTurn ? "live-mic--your-turn" : ""}`}
           onClick={toggleMic}
         >
           <div className="mic-rings">
@@ -164,7 +173,7 @@ export default function App() {
             )}
           </svg>
           <span className="mic-label">
-            {isMicOn ? (isGeminiSpeaking ? "Listening..." : "Speak") : "Mic Off"}
+            {isMicOn ? (isGeminiSpeaking ? "Listening..." : isUserTurn ? "Speak now" : "Speak") : "Mic Off"}
           </span>
         </button>
 
