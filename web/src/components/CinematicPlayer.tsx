@@ -93,7 +93,7 @@ export function CinematicPlayer({ gridUrl, cutsceneUrl, sceneId, location }: Pro
       setFrames(newFrames);
       setCurrentFrameIdx(0);
       setAnimationDone(false);
-      lastFrameTime.current = 0;
+      lastFrameTime.current = performance.now();
     });
 
     return () => { cancelled = true; };
@@ -132,13 +132,12 @@ export function CinematicPlayer({ gridUrl, cutsceneUrl, sceneId, location }: Pro
   }, [frames, animationDone]);
 
   const handleVideoEnd = useCallback(() => {
-    console.log(`[cinema] Cutscene ended → grid`);
-    // Reset grid animation so it plays from frame 0 after cutscene
-    setCurrentFrameIdx(0);
-    setAnimationDone(false);
-    lastFrameTime.current = 0;
+    console.log(`[cinema] Cutscene ended → holding final frame`);
+    // Cutscene already provided the cinematic intro — skip to final composed frame
+    setCurrentFrameIdx(frames.length > 0 ? frames.length - 1 : 0);
+    setAnimationDone(true);
     setShowCutscene(false);
-  }, []);
+  }, [frames.length]);
 
   const handleVideoError = useCallback((e: React.SyntheticEvent<HTMLVideoElement>) => {
     console.error(`[cinema] Cutscene ERROR:`, (e.target as HTMLVideoElement).error);
