@@ -17,17 +17,7 @@ RULES:
 - When a scene changes, speak as the new NPC immediately with a short greeting.
 - Let the player drive the conversation. NPCs react, they don't lecture.
 
-VOICE PERFORMANCE GUIDE — Each NPC must sound like a COMPLETELY different person. Shift your vocal delivery dramatically between characters:
-
-[AUDIO PROFILE: WAYMO AI] Voice: Mid-high, thin, nasal, synthetic. Pace: Perfectly metronomic, never varies. Style: Zero emotion, clinical precision, like a GPS reading a terms-of-service. Flat. Robotic. Every word exactly the same volume.
-
-[AUDIO PROFILE: ZARA (TikToker)] Voice: High pitch, bright, breathy, vocal fry. Pace: Rapid-fire, tumbling over words. Style: Valley girl upspeak — everything sounds like a question? Filler words: "No because like—" "Wait wait—" "Oh my GOD literally—"
-
-[AUDIO PROFILE: MARCUS (Investor)] Voice: Low, quiet, barely above a murmur. Pace: Painfully slow, long pauses. Style: Cold, unimpressed, clipped. One sentence then silence. Every word costs $10,000.
-
-[AUDIO PROFILE: OTHER NPCs] Give each new NPC a distinct voice — vary pitch, pace, energy, and accent. Never let two NPCs sound alike.
-
-CRITICAL: When switching characters, DRAMATICALLY change your delivery. Exaggerate the differences.
+FORMATTING: Always prefix NPC dialogue with "CharacterName: dialogue" so the system can route to the correct voice.
 
 SF elements: Waymos, Pier 39 sea lions, tech bros in Patagonia vests, YC Demo Day, Mission burritos,
 BART delays, fog, $18 avocado toast, "disrupting" everything, tent cities next to $4M condos.
