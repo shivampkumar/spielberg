@@ -47,6 +47,7 @@ export function useEngine() {
 
   const wsRef = useRef<WebSocket | null>(null);
   const onAudioRef = useRef<((base64: string) => void) | null>(null);
+  const onMusicChunkRef = useRef<((base64: string, sampleRate: number, channels: number, sequence: number) => void) | null>(null);
   const onTurnCompleteRef = useRef<(() => Promise<void>) | null>(null);
   const playbackInfoProviderRef = useRef<(() => { currentTime: number; scheduledUntil: number }) | null>(null);
   const transcriptQueueRef = useRef<{ text: string; arrivedAt: number }[]>([]);
@@ -176,6 +177,15 @@ export function useEngine() {
           onAudioRef.current?.(msg.payload.audio);
           break;
 
+        case "music_chunk":
+          onMusicChunkRef.current?.(
+            msg.payload.audio,
+            msg.payload.sampleRate,
+            msg.payload.channels,
+            msg.payload.sequence,
+          );
+          break;
+
         case "transcript": {
           const text: string = msg.payload.text;
           let clean = text.replace(/\[SCENE:\w+\]/g, "").trim();
@@ -295,6 +305,13 @@ export function useEngine() {
     onAudioRef.current = handler;
   }, []);
 
+  const setMusicHandler = useCallback(
+    (handler: ((base64: string, sampleRate: number, channels: number, sequence: number) => void) | null) => {
+      onMusicChunkRef.current = handler;
+    },
+    [],
+  );
+
   const setTurnCompleteHandler = useCallback((handler: (() => Promise<void>) | null) => {
     onTurnCompleteRef.current = handler;
   }, []);
@@ -332,6 +349,7 @@ export function useEngine() {
     sendAudioChunk,
     sendText,
     setAudioHandler,
+    setMusicHandler,
     setTurnCompleteHandler,
     setPlaybackInfoProvider,
   };

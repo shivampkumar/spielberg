@@ -1,6 +1,7 @@
 import { useEffect, useCallback } from "react";
 import { useEngine } from "./hooks/useEngine";
 import { useAudioStream, useAudioPlayback } from "./hooks/useAudioStream";
+import { useSoundEngine } from "./hooks/useSoundEngine";
 import { CinematicPlayer } from "./components/CinematicPlayer";
 
 function formatTimer(ms: number): string {
@@ -33,17 +34,29 @@ export default function App() {
     sendAudioChunk,
     sendText,
     setAudioHandler,
+    setMusicHandler,
     setTurnCompleteHandler,
     setPlaybackInfoProvider,
   } = useEngine();
 
   const { playPcmChunk, ensureContext, waitForPlaybackEnd, getPlaybackInfo } = useAudioPlayback();
   const { isMicOn, toggleMic } = useAudioStream(sendAudioChunk);
+  const { initAudio, enqueueMusicChunk, stopMusic } = useSoundEngine();
 
   useEffect(() => {
     setAudioHandler((base64) => playPcmChunk(base64));
     return () => setAudioHandler(null);
   }, [setAudioHandler, playPcmChunk]);
+
+  useEffect(() => {
+    setMusicHandler((base64, sampleRate, channels, sequence) =>
+      enqueueMusicChunk(base64, sampleRate, channels, sequence),
+    );
+    return () => {
+      setMusicHandler(null);
+      stopMusic();
+    };
+  }, [setMusicHandler, enqueueMusicChunk, stopMusic]);
 
   useEffect(() => {
     setTurnCompleteHandler(() => waitForPlaybackEnd());
@@ -57,8 +70,9 @@ export default function App() {
 
   const handleStart = useCallback(() => {
     ensureContext();
+    initAudio();
     connect();
-  }, [ensureContext, connect]);
+  }, [ensureContext, initAudio, connect]);
 
   useEffect(() => {
     if (connectionState === "live" && !isMicOn) {

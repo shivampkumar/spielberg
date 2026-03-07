@@ -8,6 +8,7 @@ import { config } from "./config.js";
 import { getAssetStats, requestSceneAssets, getSceneImage, precomputeBranches } from "./services/asset-pipeline.js";
 import { getScene, createInitialWorldState } from "./services/story-engine.js";
 import { GeminiLiveSession } from "./services/live-api.js";
+import { LyriaSession } from "./services/lyria.js";
 import type { ClientMessage, ServerMessage } from "../../shared/src/types.js";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -98,6 +99,7 @@ function send(ws: WebSocket, msg: ServerMessage) {
 
 interface ConnectionState {
   live: GeminiLiveSession | null;
+  lyria: LyriaSession | null;
   timerStart: number | null;
   timerInterval: NodeJS.Timeout | null;
   imagePollers: NodeJS.Timeout[];
@@ -132,6 +134,7 @@ function sendSceneMetadata(ws: WebSocket, sceneId: string) {
 wss.on("connection", (ws) => {
   const state: ConnectionState = {
     live: null,
+    lyria: null,
     timerStart: null,
     timerInterval: null,
     imagePollers: [],
@@ -141,6 +144,7 @@ wss.on("connection", (ws) => {
 
   function cleanup() {
     state.live?.disconnect();
+    state.lyria?.close();
     if (state.timerInterval) clearInterval(state.timerInterval);
     state.imagePollers.forEach(clearTimeout);
   }
@@ -177,6 +181,11 @@ wss.on("connection", (ws) => {
     if (sceneId === state.lastSceneId) return;
     state.lastSceneId = sceneId;
     console.log(`[ws] Scene changed to: ${sceneId}`);
+
+    // Update background music for new scene
+    state.lyria?.updateScene(sceneId).catch((err) =>
+      console.error("[lyria] Scene update failed:", err),
+    );
 
     sendSceneMetadata(ws, sceneId);
 
@@ -254,6 +263,21 @@ wss.on("connection", (ws) => {
           try {
             await live.connect();
             startTimer();
+
+            // Start Lyria background music
+            if (config.sound.enabled) {
+              const lyria = new LyriaSession();
+              state.lyria = lyria;
+              lyria.connect((audioBase64, sequence) => {
+                if (ws.readyState === WebSocket.OPEN) {
+                  send(ws, {
+                    type: "music_chunk",
+                    payload: { audio: audioBase64, sampleRate: 48000, channels: 2, sequence },
+                  });
+                }
+              }).then(() => lyria.play("street_impact"))
+                .catch((err) => console.error("[lyria] Failed to start:", err));
+            }
 
             // Send initial scene metadata
             sendSceneMetadata(ws, "street_impact");

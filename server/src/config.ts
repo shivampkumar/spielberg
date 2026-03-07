@@ -6,8 +6,12 @@ dotenv.config({ path: resolve(import.meta.dirname, "../../.env") });
 export const config = {
   port: parseInt(process.env.PORT || "3001"),
   googleApiKey: process.env.GOOGLE_AI_API_KEY || "",
+  lyriaApiKey: process.env.LYRIA_API_KEY || process.env.GOOGLE_AI_API_KEY || "",
   elevenLabsApiKey: process.env.ELEVENLABS_API_KEY || "",
   overshootApiKey: process.env.OVERSHOOT_API_KEY || "",
+  sound: {
+    enabled: process.env.SOUND_ENABLED !== "false",
+  },
   models: {
     classifier: "gemini-3-flash-preview",
     narrator: "gemini-3-flash-preview",
