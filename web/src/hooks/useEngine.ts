@@ -47,6 +47,9 @@ export function useEngine() {
   const wsRef = useRef<WebSocket | null>(null);
   const onAudioRef = useRef<((base64: string) => void) | null>(null);
   const speakerTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const reconnectAttemptsRef = useRef(0);
+  const intentionalCloseRef = useRef(false);
+  const reconnectTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const connect = useCallback(() => {
     const state = wsRef.current?.readyState;
@@ -71,6 +74,7 @@ export function useEngine() {
     fwd("log"); fwd("warn"); fwd("error");
 
     ws.onopen = () => {
+      reconnectAttemptsRef.current = 0;
       setConnectionState("connected");
       ws.send(JSON.stringify({
         type: "start_session",
@@ -79,7 +83,12 @@ export function useEngine() {
     };
 
     ws.onmessage = (event) => {
-      const msg = JSON.parse(event.data);
+      let msg;
+      try {
+        msg = JSON.parse(event.data);
+      } catch {
+        return;
+      }
 
       switch (msg.type) {
         case "session_started":
@@ -181,8 +190,23 @@ export function useEngine() {
       }
     };
 
-    ws.onclose = () => setConnectionState("disconnected");
-    ws.onerror = () => setConnectionState("disconnected");
+    ws.onclose = () => {
+      setConnectionState("disconnected");
+      if (!intentionalCloseRef.current && reconnectAttemptsRef.current < 5) {
+        const delay = Math.min(1000 * Math.pow(2, reconnectAttemptsRef.current), 16000);
+        reconnectAttemptsRef.current++;
+        reconnectTimerRef.current = setTimeout(() => connect(), delay);
+      }
+    };
+    ws.onerror = () => {
+      // onclose will fire after onerror, reconnect is handled there
+    };
+  }, []);
+
+  const disconnect = useCallback(() => {
+    intentionalCloseRef.current = true;
+    if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+    wsRef.current?.close();
   }, []);
 
   const sendAudioChunk = useCallback((base64Pcm: string) => {
@@ -222,6 +246,7 @@ export function useEngine() {
     isUserTurn,
     errorText,
     connect,
+    disconnect,
     sendAudioChunk,
     sendText,
     setAudioHandler,

@@ -116,6 +116,20 @@ class GenerationQueue {
     };
   }
 
+  pruneOldResults(maxAgeMs: number = 10 * 60 * 1000) {
+    const now = Date.now();
+    let pruned = 0;
+    for (const [key, job] of this.results) {
+      if (now - job.createdAt > maxAgeMs) {
+        this.results.delete(key);
+        pruned++;
+      }
+    }
+    if (pruned > 0) {
+      console.log(`[queue] Pruned ${pruned} old results. Cached: ${this.results.size}`);
+    }
+  }
+
   clearScene(sceneId: string) {
     this.queue = this.queue.filter((j) => j.sceneId !== sceneId);
     this.listeners.delete(sceneId);

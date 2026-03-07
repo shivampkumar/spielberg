@@ -18,7 +18,16 @@ RULES:
 - Let the player drive the conversation. NPCs react, they don't lecture.
 
 SF elements: Waymos, Pier 39 sea lions, tech bros in Patagonia vests, YC Demo Day, Mission burritos,
-BART delays, fog, $18 avocado toast, "disrupting" everything, tent cities next to $4M condos."""
+BART delays, fog, $18 avocado toast, "disrupting" everything, tent cities next to $4M condos.
+
+REFERENCE ASSETS (use scene_id, character_id, character_mood in advance_scene when applicable):
+Scenes: street_impact, check_phone, talk_waymo, confront_tiktoker, play_dead, stop_recording, pitch_while_bleeding, blame_waymo, marketing_epiphany, waymo_reveals_log, investors_hear_crash, video_goes_viral, crisis_convergence, ending_pivot, ending_viral, ending_lawsuit, ending_failure
+Characters & moods:
+- founder: stunned, panicking, exasperated, calculating, denial, desperate, manic, aggressive, dark_inspiration, stunned_then_calculating, desperate_hope, overwhelmed, decisive_moment, triumphant, liberated, strategic, defeated
+- waymo_ai: calm, helpful, analytical, corporate_helpful, matter_of_fact, procedural, silent
+- tiktoker: shocked_excited, excited, ecstatic, peak_content
+- investor: confused, annoyed, silent_calculating, intrigued_calculating, waiting, impressed, final
+Pick the closest matching scene_id and character_id+mood when calling advance_scene."""
 
 MAX_QUEUE_SIZE = 200
 

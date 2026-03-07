@@ -9,6 +9,7 @@ import {
 import { classifyUserInput } from "./intent-classifier.js";
 import { precomputeBranches, requestSceneAssets, getSceneImage } from "./asset-pipeline.js";
 import { buildPlaybackDecision } from "./playback-director.js";
+import { generationQueue } from "./generation-queue.js";
 
 interface Session {
   id: string;
@@ -18,6 +19,22 @@ interface Session {
 }
 
 const sessions = new Map<string, Session>();
+const SESSION_TTL_MS = 30 * 60 * 1000; // 30 minutes
+
+setInterval(() => {
+  const now = Date.now();
+  let pruned = 0;
+  for (const [id, session] of sessions) {
+    if (now - session.createdAt > SESSION_TTL_MS) {
+      sessions.delete(id);
+      pruned++;
+    }
+  }
+  if (pruned > 0) {
+    console.log(`[session-manager] Pruned ${pruned} expired sessions. Active: ${sessions.size}`);
+  }
+  generationQueue.pruneOldResults();
+}, SESSION_TTL_MS);
 
 export function createSession(storyId: string): Session {
   const sessionId = uuid();
