@@ -1,133 +1,92 @@
-# Live API - Web Console
+# SF Survival 🌉
 
-This repository contains a react-based starter app for using the [Live API](<[https://ai.google.dev/gemini-api](https://ai.google.dev/api/multimodal-live)>) over a websocket. It provides modules for streaming audio playback, recording user media such as from a microphone, webcam or screen capture as well as a unified log view to aid in development of your application.
+A 2D interactive story game powered by AI. Survive San Francisco with $500, a laptop, and a dream.
 
-[![Live API Demo](readme/thumbnail.png)](https://www.youtube.com/watch?v=J_q7JY1XxFE)
-
-Watch the demo of the Live API [here](https://www.youtube.com/watch?v=J_q7JY1XxFE).
-
-## Usage
-
-To get started, [create a free Gemini API key](https://aistudio.google.com/apikey) and add it to the `.env` file. Then:
+## Architecture
 
 ```
-$ npm install && npm start
+┌─────────────────────────────────────────────────┐
+│                   Browser                        │
+│  Vanilla HTML/JS/CSS (no framework)             │
+│  - Game UI (title, HUD, scenes, game over)      │
+│  - WebSocket client for real-time comms          │
+│  - Audio capture (mic) + playback (narrator)     │
+│  - Scene image display                           │
+└──────────────────┬──────────────────────────────┘
+                   │ WebSocket
+┌──────────────────▼──────────────────────────────┐
+│              FastAPI Backend (Python)             │
+│                                                  │
+│  main.py          → Server, WebSocket endpoint,  │
+│                     game tool registration        │
+│  gemini_live.py   → Gemini Live API wrapper      │
+│  game_state.py    → Game engine, checkpoints,    │
+│                     money/reputation/stress       │
+│  scene_generator.py → NanoBanana image gen       │
+└──────────────────┬──────────────────────────────┘
+                   │
+        ┌──────────┼──────────┬─────────────┐
+        ▼          ▼          ▼             ▼
+   Gemini Live  NanoBanana  Lyria RT    Gemini TTS
+   API          2 API       API         API
 ```
 
-We have provided several example applications on other branches of this repository:
+## Plugins / Google AI Services
 
-New demos with GenAI SDK:
+### 🎙️ Voice — Gemini Live API + TTS (30 built-in voices)
+- **Gemini Live API** (`gemini-2.5-flash-preview-native-audio-dialog`) for real-time narrator voice via WebSocket
+- **Gemini TTS** (`gemini-2.5-flash-preview-tts`) for NPC character voices
+- **30 built-in voices** including:
+  - Puck, Charon, Kore, Fenrir, Aoede, Leda, Orus, Zephyr (Live API)
+  - Achernar, Achird, Algenib, Alnilam, Autonoe, Callirrhoe, Despina, Enceladus, Erinome, Gacrux, Iapetus, Laomedeia + more (TTS)
+- Each game character gets a unique voice (narrator = Charon, tech bro = Enceladus, YC partner = Autonoe, etc.)
 
-- [demos/proactive-audio](https://github.com/google-gemini/multimodal-live-api-web-console/tree/demos/proactive-audio) - demonstrates the Live API's [proactive audio feature](https://ai.google.dev/gemini-api/docs/live-guide#proactive-audio)
+### 🎨 Scene Generation — NanoBanana 2
+- Powered by Gemini 3.1 Flash Image
+- Generates pixel-art style scene illustrations per story beat
+- ~$0.04/image at 1K resolution, Flash-speed generation
 
+### 🎵 Music — Lyria RealTime
+- Streams continuous 48kHz stereo music via WebSocket
+- Adaptive soundscapes that shift with game mood (tense → upbeat → dramatic)
+- Prompt mixing with adjustable weights for smooth transitions
+- Also supports ambient sound effects via creative prompting
 
-Original demos:
+### 🧠 Story Engine — Gemini 2.5 Flash
+- Orchestrates the narrative via system prompt + tool calls
+- Manages 4 checkpoints: Arrival → Hustle → Demo Day → Finale
+- Tracks game state (money, reputation, stress)
+- SF-themed elements: Waymos, Pier 39, tech bros, YC, BART, $18 avocado toast
 
-- [demos/GenExplainer](https://github.com/google-gemini/multimodal-live-api-web-console/tree/demos/genexplainer)
-- [demos/GenWeather](https://github.com/google-gemini/multimodal-live-api-web-console/tree/demos/genweather)
-- [demos/GenList](https://github.com/google-gemini/multimodal-live-api-web-console/tree/demos/genlist)
+## Game Loop
 
-## Example
+1. Player connects → Gemini narrates opening scene
+2. Player speaks (mic) or types choices
+3. Gemini calls `advance_scene` tool → updates game state
+4. NanoBanana generates scene image
+5. Lyria shifts background music to match mood
+6. NPCs speak with character-specific voices via TTS
+7. Stress ≥ 100 or money = 0 → game over
 
-Below is an example of an entire application that will use Google Search grounding and then render graphs using [vega-embed](https://github.com/vega/vega-embed):
+## Quick Start
 
-```typescript
-import { type FunctionDeclaration, SchemaType } from "@google/generative-ai";
-import { useEffect, useRef, useState, memo } from "react";
-import vegaEmbed from "vega-embed";
-import { useLiveAPIContext } from "../../contexts/LiveAPIContext";
+```bash
+cp .env.example .env
+# Add your GOOGLE_API_KEY and NANOBANANA_API_KEY
 
-export const declaration: FunctionDeclaration = {
-  name: "render_altair",
-  description: "Displays an altair graph in json format.",
-  parameters: {
-    type: SchemaType.OBJECT,
-    properties: {
-      json_graph: {
-        type: SchemaType.STRING,
-        description:
-          "JSON STRING representation of the graph to render. Must be a string, not a json object",
-      },
-    },
-    required: ["json_graph"],
-  },
-};
-
-export function Altair() {
-  const [jsonString, setJSONString] = useState<string>("");
-  const { client, setConfig } = useLiveAPIContext();
-
-  useEffect(() => {
-    setConfig({
-      model: "models/gemini-2.0-flash-exp",
-      systemInstruction: {
-        parts: [
-          {
-            text: 'You are my helpful assistant. Any time I ask you for a graph call the "render_altair" function I have provided you. Dont ask for additional information just make your best judgement.',
-          },
-        ],
-      },
-      tools: [{ googleSearch: {} }, { functionDeclarations: [declaration] }],
-    });
-  }, [setConfig]);
-
-  useEffect(() => {
-    const onToolCall = (toolCall: ToolCall) => {
-      console.log(`got toolcall`, toolCall);
-      const fc = toolCall.functionCalls.find(
-        (fc) => fc.name === declaration.name
-      );
-      if (fc) {
-        const str = (fc.args as any).json_graph;
-        setJSONString(str);
-      }
-    };
-    client.on("toolcall", onToolCall);
-    return () => {
-      client.off("toolcall", onToolCall);
-    };
-  }, [client]);
-
-  const embedRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (embedRef.current && jsonString) {
-      vegaEmbed(embedRef.current, JSON.parse(jsonString));
-    }
-  }, [embedRef, jsonString]);
-  return <div className="vega-embed" ref={embedRef} />;
-}
+pip install -r requirements.txt
+python main.py
 ```
 
-## development
+Open http://localhost:8000
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
-Project consists of:
+## Tech Stack
 
-- an Event-emitting websocket-client to ease communication between the websocket and the front-end
-- communication layer for processing audio in and out
-- a boilerplate view for starting to build your apps and view logs
+- **Backend:** Python, FastAPI, WebSockets
+- **Frontend:** Vanilla HTML/JS/CSS (no framework, no build step)
+- **AI:** Gemini Live API, Gemini TTS, NanoBanana 2, Lyria RealTime
+- **Deploy:** Single `python main.py` command
 
-## Available Scripts
+## Team
 
-In the project directory, you can run:
-
-### `npm start`
-
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
-
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-_This is an experiment showcasing the Live API, not an official Google product. We’ll do our best to support and maintain this experiment but your mileage may vary. We encourage open sourcing projects as a way of learning from each other. Please respect our and other creators' rights, including copyright and trademark rights when present, when sharing these works and creating derivative work. If you want more info on Google's policy, you can find that [here](https://developers.google.com/terms/site-policies)._
+Built for YC Google Hackathon by Sean, Swati, Alex, and Shivam.

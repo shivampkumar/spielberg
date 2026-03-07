@@ -1,0 +1,107 @@
+"""Gemini Live API wrapper for SF Survival."""
+import asyncio, inspect, os
+from google import genai
+from google.genai import types
+
+SYSTEM_PROMPT = """You are the NPCs in "SF Survival" — an interactive game set in San Francisco.
+
+RULES:
+- You speak ONLY as named NPCs. Always prefix dialogue: "CharacterName: dialogue"
+- NEVER narrate. NEVER describe what the player does, thinks, or feels.
+- NEVER speak as or for the main character. The player IS the main character.
+- NEVER monologue. Keep NPC lines brief and natural (1-2 sentences).
+- NPCs have distinct personalities with SF flavor (tech bros, baristas, Uber drivers, etc).
+- Use advance_scene tool silently to progress game state — do NOT announce it.
+- When a scene changes, speak as the new NPC immediately with a short greeting.
+- Let the player drive the conversation. NPCs react, they don't lecture.
+
+SF elements: Waymos, Pier 39 sea lions, tech bros in Patagonia vests, YC Demo Day, Mission burritos,
+BART delays, fog, $18 avocado toast, "disrupting" everything, tent cities next to $4M condos."""
+
+class GeminiLive:
+    def __init__(self, project_id=None, location=None, model=None, input_sample_rate=16000, tools=None, tool_mapping=None):
+        self.model = model or os.getenv("MODEL", "gemini-2.5-flash-native-audio-latest")
+        self.input_sample_rate = input_sample_rate
+        self.tools = tools or []
+        self.tool_mapping = tool_mapping or {}
+        api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+        if api_key:
+            self.client = genai.Client(api_key=api_key)
+        else:
+            self.client = genai.Client(vertexai=True, project=project_id or os.getenv("PROJECT_ID"), location=location or os.getenv("LOCATION", "us-central1"))
+
+    async def start_session(self, audio_input_queue, video_input_queue, text_input_queue, audio_output_callback, audio_interrupt_callback=None):
+        config = types.LiveConnectConfig(
+            response_modalities=[types.Modality.AUDIO],
+            speech_config=types.SpeechConfig(voice_config=types.VoiceConfig(prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Puck"))),
+            system_instruction=types.Content(parts=[types.Part(text=SYSTEM_PROMPT)]),
+            input_audio_transcription=types.AudioTranscriptionConfig(),
+            output_audio_transcription=types.AudioTranscriptionConfig(),
+            tools=self.tools,
+        )
+        async with self.client.aio.live.connect(model=self.model, config=config) as session:
+            async def send_audio():
+                try:
+                    while True:
+                        chunk = await audio_input_queue.get()
+                        await session.send_realtime_input(audio=types.Blob(data=chunk, mime_type=f"audio/pcm;rate={self.input_sample_rate}"))
+                except asyncio.CancelledError: pass
+
+            async def send_video():
+                try:
+                    while True:
+                        chunk = await video_input_queue.get()
+                        await session.send_realtime_input(video=types.Blob(data=chunk, mime_type="image/jpeg"))
+                except asyncio.CancelledError: pass
+
+            async def send_text():
+                try:
+                    while True:
+                        text = await text_input_queue.get()
+                        await session.send(input=text, end_of_turn=True)
+                except asyncio.CancelledError: pass
+
+            eq = asyncio.Queue()
+            async def receive_loop():
+                try:
+                    while True:
+                        async for r in session.receive():
+                            sc, tc = r.server_content, r.tool_call
+                            if sc:
+                                if sc.model_turn:
+                                    for p in sc.model_turn.parts:
+                                        if p.inline_data:
+                                            if inspect.iscoroutinefunction(audio_output_callback): await audio_output_callback(p.inline_data.data)
+                                            else: audio_output_callback(p.inline_data.data)
+                                if sc.input_transcription and sc.input_transcription.text: await eq.put({"type":"user","text":sc.input_transcription.text})
+                                if sc.output_transcription and sc.output_transcription.text: await eq.put({"type":"gemini","text":sc.output_transcription.text})
+                                if sc.turn_complete: await eq.put({"type":"turn_complete"})
+                                if sc.interrupted:
+                                    if audio_interrupt_callback:
+                                        if inspect.iscoroutinefunction(audio_interrupt_callback): await audio_interrupt_callback()
+                                        else: audio_interrupt_callback()
+                                    await eq.put({"type":"interrupted"})
+                            if tc:
+                                frs = []
+                                for fc in tc.function_calls:
+                                    if fc.name in self.tool_mapping:
+                                        try:
+                                            fn = self.tool_mapping[fc.name]; args = fc.args or {}
+                                            result = await fn(**args) if inspect.iscoroutinefunction(fn) else await asyncio.get_running_loop().run_in_executor(None, lambda: fn(**args))
+                                        except Exception as e: result = f"Error: {e}"
+                                        frs.append(types.FunctionResponse(name=fc.name, id=fc.id, response={"result": result}))
+                                        await eq.put({"type":"tool_call","name":fc.name,"args":args,"result":result})
+                                await session.send_tool_response(function_responses=frs)
+                except Exception as e: await eq.put({"type":"error","error":str(e)})
+                finally: await eq.put(None)
+
+            tasks = [asyncio.create_task(f()) for f in [send_audio, send_video, send_text]]
+            asyncio.create_task(receive_loop())
+            try:
+                while True:
+                    ev = await eq.get()
+                    if ev is None: break
+                    if isinstance(ev, dict) and ev.get("type")=="error": yield ev; break
+                    yield ev
+            finally:
+                for t in tasks: t.cancel()
