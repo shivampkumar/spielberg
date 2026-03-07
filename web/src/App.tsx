@@ -15,7 +15,6 @@ const CHAR_NAMES: Record<string, string> = {
   tiktoker: "ZARA",
   investor: "MARCUS",
   founder: "YOU",
-  narrator: "NARRATOR",
 };
 
 export default function App() {

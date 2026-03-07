@@ -204,7 +204,7 @@ export async function generateNarration(prompt: string): Promise<string> {
   return withFallback(
     async () => {
       const model = genAI.getGenerativeModel({
-        model: config.models.narrator,
+        model: config.models.classifier,
         generationConfig: { temperature: 0.8, maxOutputTokens: 300 },
       });
       const result = await model.generateContent(prompt);
@@ -357,7 +357,7 @@ export async function generateVoice(
 ): Promise<Buffer | null> {
   if (!config.elevenLabsApiKey) return null;
 
-  const id = voiceId || config.voice.narratorVoiceId;
+  const id = voiceId || config.voice.characterVoices.founder;
 
   for (let attempt = 0; attempt <= ELEVENLABS_MAX_RETRIES; attempt++) {
     try {

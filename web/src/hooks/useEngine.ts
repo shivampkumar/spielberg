@@ -23,7 +23,6 @@ const CHARACTER_PATTERNS: Record<string, RegExp> = {
   waymo_ai:  /^(the\s+)?waymo(\s+ai)?(\s+(speaks?|says?|:))?/i,
   tiktoker:  /^zara(\s+(speaks?|says?|shouts?|:))?/i,
   investor:  /^marcus(\s+(speaks?|says?|:))?/i,
-  narrator:  /^\(?narrator\)?(\s*:)?/i,
 };
 
 function detectSpeaker(text: string): string | null {
@@ -193,7 +192,6 @@ export function useEngine() {
             .replace(/^marcus[:\s]*/i, "")
             .replace(/^(the\s+)?investor[:\s]*/i, "")
             .replace(/^(the\s+)?tiktoker[:\s]*/i, "")
-            .replace(/^\(?(narrator|narration)\)?[:\s]*/i, "")
             .replace(/^(across the street[:\s]*|from the phone[:\s]*|from the car[:\s]*)/i, "")
             .trim();
 

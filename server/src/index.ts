@@ -159,16 +159,16 @@ wss.on("connection", (ws) => {
       // Urgency nudges — whisper to Gemini, don't hard-cut the story
       if (!nudged60 && remaining <= 60_000) {
         nudged60 = true;
-        state.live?.sendText("[director aside: 60 seconds left. Sirens audible. The ambulance is close.]");
+        state.live?.sendText("[The founder hears sirens getting louder in the distance. About 60 seconds until the ambulance arrives.]");
       }
       if (!nudged30 && remaining <= 30_000) {
         nudged30 = true;
-        state.live?.sendText("[director aside: 30 seconds. Paramedics almost here. Move toward a conclusion NOW.]");
+        state.live?.sendText("[Sirens are blaring — the ambulance is almost here. 30 seconds. Wrap things up.]");
       }
       if (!nudged0 && remaining <= 0) {
         nudged0 = true;
         clearInterval(state.timerInterval!);
-        state.live?.sendText("[director aside: Time is up. Ambulance is here. Give the final line and end the story.]");
+        state.live?.sendText("[The ambulance has arrived. Paramedics are running over. This is the final moment — deliver the last line and end the scene.]");
       }
     }, 1000);
   }
@@ -268,7 +268,7 @@ wss.on("connection", (ws) => {
             });
 
             setTimeout(() => {
-              live.sendText("BEGIN. One sentence of narration — the car just hit him. Then the Waymo says one line. Then stop and wait.");
+              live.sendText("BEGIN. The Waymo reacts to hitting the founder — one line. Then stop and wait for the founder to respond.");
             }, 500);
 
           } catch (err) {

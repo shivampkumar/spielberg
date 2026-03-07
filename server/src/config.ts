@@ -10,7 +10,6 @@ export const config = {
   overshootApiKey: process.env.OVERSHOOT_API_KEY || "",
   models: {
     classifier: "gemini-3-flash-preview",
-    narrator: "gemini-3-flash-preview",
     imageGen: "gemini-3.1-flash-image-preview",
     imageGenFallback: "gemini-2.5-flash-image",
     live: "gemini-2.5-flash-native-audio-preview-12-2025",
@@ -41,9 +40,7 @@ export const config = {
   },
   voice: {
     provider: "elevenlabs" as "gemini-live" | "elevenlabs",
-    narratorVoiceId: "TxGEqnHWrfWFTfGW9XjX",
     characterVoices: {
-      narrator:  "TxGEqnHWrfWFTfGW9XjX",
       founder:   "pNInz6obpgDQGcFmaJgB",
       waymo_ai:  "21m00Tcm4TlvDq8ikWAM",
       tiktoker:  "MF3mGyEYCl7XYWbV9V6O",

@@ -31,6 +31,6 @@ Classify the player's action. Consider:
 3. What EMOTION drives this action?
 4. Which MACRO FUTURE does this push toward?
 5. How CINEMATICALLY significant is this moment? (0 = mundane, 1 = pivotal)
-6. Write a brief narrative response (2-3 sentences) in dark comedy prose — think sardonic narrator documenting the most absurd day in Silicon Valley.
+6. Write a brief narrative response (2-3 sentences) as the founder's inner monologue — first-person, dark comedy, the most absurd day in Silicon Valley.
 
 Respond with valid JSON matching the schema exactly.
