@@ -305,45 +305,40 @@ async function voiceAllDialogue(
 ) {
   if (!config.elevenLabsApiKey) return;
 
-  // Voice the narration first
+  const jobs: Array<{ characterId: string; text: string; voiceId: string }> = [];
+
+  // Queue narration first
   const narratorVoiceId = config.voice.characterVoices.narrator;
   if (narration && narratorVoiceId) {
-    generateVoice(narration, narratorVoiceId).then((buf) => {
-      if (buf && ws.readyState === WebSocket.OPEN) {
-        send(ws, {
-          type: "voice_audio",
-          payload: {
-            sceneId,
-            characterId: "narrator",
-            audio: buf.toString("base64"),
-            mimeType: "audio/mpeg",
-          },
-        });
-      }
-    }).catch(() => {});
+    jobs.push({ characterId: "narrator", text: narration, voiceId: narratorVoiceId });
   }
 
-  // Voice each character's dialogue
+  // Queue each character's dialogue
   for (const char of characters) {
     if (!char.dialogue) continue;
-
     const voiceId = config.voice.characterVoices[char.characterId]
       || getCharacterVoiceId(char.characterId);
     if (!voiceId) continue;
+    jobs.push({ characterId: char.characterId, text: char.dialogue, voiceId });
+  }
 
-    generateVoice(char.dialogue, voiceId).then((buf) => {
+  // Run sequentially to avoid hitting concurrency limits
+  for (const job of jobs) {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    try {
+      const buf = await generateVoice(job.text, job.voiceId);
       if (buf && ws.readyState === WebSocket.OPEN) {
         send(ws, {
           type: "voice_audio",
           payload: {
             sceneId,
-            characterId: char.characterId,
+            characterId: job.characterId,
             audio: buf.toString("base64"),
             mimeType: "audio/mpeg",
           },
         });
       }
-    }).catch(() => {});
+    } catch { /* generateVoice already logs errors */ }
   }
 }
 

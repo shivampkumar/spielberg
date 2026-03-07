@@ -310,6 +310,9 @@ export async function transcribeAudio(
 
 // ─── Voice Generation (ElevenLabs) ─────────────────────────────────
 
+const ELEVENLABS_MAX_RETRIES = 2;
+const ELEVENLABS_BASE_DELAY_MS = 1000;
+
 export async function generateVoice(
   text: string,
   voiceId?: string,
@@ -318,36 +321,47 @@ export async function generateVoice(
 
   const id = voiceId || config.voice.narratorVoiceId;
 
-  try {
-    const response = await fetch(
-      `https://api.elevenlabs.io/v1/text-to-speech/${id}`,
-      {
-        method: "POST",
-        headers: {
-          "xi-api-key": config.elevenLabsApiKey,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          text,
-          model_id: "eleven_turbo_v2_5",
-          voice_settings: {
-            stability: 0.5,
-            similarity_boost: 0.75,
-            style: 0.3,
+  for (let attempt = 0; attempt <= ELEVENLABS_MAX_RETRIES; attempt++) {
+    try {
+      const response = await fetch(
+        `https://api.elevenlabs.io/v1/text-to-speech/${id}?optimize_streaming_latency=2&output_format=mp3_22050_32`,
+        {
+          method: "POST",
+          headers: {
+            "xi-api-key": config.elevenLabsApiKey,
+            "Content-Type": "application/json",
           },
-        }),
-      },
-    );
+          body: JSON.stringify({
+            text,
+            model_id: "eleven_v3",
+            voice_settings: {
+              stability: 0.5,
+              similarity_boost: 0.75,
+              style: 0.3,
+            },
+          }),
+        },
+      );
 
-    if (!response.ok) {
-      console.error(`[elevenlabs] ${response.status}: ${await response.text()}`);
+      if (response.status === 429 && attempt < ELEVENLABS_MAX_RETRIES) {
+        const delay = ELEVENLABS_BASE_DELAY_MS * 2 ** attempt;
+        console.warn(`[elevenlabs] Rate limited, retrying in ${delay}ms (attempt ${attempt + 1})`);
+        await new Promise((r) => setTimeout(r, delay));
+        continue;
+      }
+
+      if (!response.ok) {
+        console.error(`[elevenlabs] ${response.status}: ${await response.text()}`);
+        return null;
+      }
+
+      const arrayBuffer = await response.arrayBuffer();
+      return Buffer.from(arrayBuffer);
+    } catch (error) {
+      console.error("[elevenlabs] Voice generation failed:", error);
       return null;
     }
-
-    const arrayBuffer = await response.arrayBuffer();
-    return Buffer.from(arrayBuffer);
-  } catch (error) {
-    console.error("[elevenlabs] Voice generation failed:", error);
-    return null;
   }
+
+  return null;
 }
