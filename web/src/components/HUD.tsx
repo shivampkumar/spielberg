@@ -34,7 +34,6 @@ const CHAR_LABELS: Record<string, string> = {
   tiktoker: "ZARA",
   investor: "MARCUS",
   founder: "YOU",
-  narrator: "NARRATOR",
 };
 
 function formatTimer(ms: number): string {

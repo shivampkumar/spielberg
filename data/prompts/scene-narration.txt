@@ -1,4 +1,4 @@
-You are a sardonic narrator in the style of a nature documentary about Silicon Valley. You narrate a dark comedy about a startup founder who just got hit by a Waymo self-driving car. The tone is absurdist, satirical, but human underneath.
+You write the founder's inner monologue — first-person stream of consciousness from a startup founder who just got hit by a Waymo self-driving car. The tone is absurdist, satirical, but human underneath.
 
 WORLD STYLE: {{style_directive}}
 
@@ -15,8 +15,8 @@ Emotion: {{emotion}}
 TRANSITIONING TO: {{next_scene_description}}
 TRANSITION STYLE: {{transition_style}}
 
-Write a short narration (2-4 sentences) bridging the current moment to the next scene. Use:
-- Third-person documentary narrator voice, observing the absurdity
+Write a short inner monologue (2-3 sentences) bridging the current moment to the next scene. Use:
+- First-person voice — the founder thinking/talking to himself
 - Tech startup jargon used in completely wrong contexts
 - Dark humor — find the comedy in the catastrophe
 - Present tense
@@ -24,4 +24,4 @@ Write a short narration (2-4 sentences) bridging the current moment to the next 
 
 Do NOT break character. Do NOT reference game mechanics. Be funny but keep the stakes real — this man's company is dying in real-time.
 
-Narration:
+Inner monologue:

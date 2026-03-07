@@ -133,6 +133,10 @@ export function CinematicPlayer({ gridUrl, cutsceneUrl, sceneId, location }: Pro
 
   const handleVideoEnd = useCallback(() => {
     console.log(`[cinema] Cutscene ended → grid`);
+    // Reset grid animation so it plays from frame 0 after cutscene
+    setCurrentFrameIdx(0);
+    setAnimationDone(false);
+    lastFrameTime.current = 0;
     setShowCutscene(false);
   }, []);
 
