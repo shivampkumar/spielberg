@@ -15,13 +15,16 @@ const gemini=new GeminiClient({
         media.stopAudioPlayback();
         statusDot.className="dot connected";statusText.textContent="Live";
         if(isFirst){
+            localStorage.removeItem("sf_game_state");
             gemini.sendText("The player just arrived at SFO. You are Ray, a tired airport shuttle driver. Say something brief to the player.");
         }else{
+            const saved=localStorage.getItem("sf_game_state");
+            if(saved){try{gemini.send(JSON.stringify({type:"restore_state",state:JSON.parse(saved)}))}catch(e){}}
             gemini.sendText("The player reconnected. Continue the current scene naturally.");
         }
     },
     onMessage:(ev)=>{
-        if(typeof ev.data==="string"){try{handleMsg(JSON.parse(ev.data))}catch(e){console.error(e)}}
+        if(typeof ev.data==="string"){try{handleMsg(JSON.parse(ev.data))}catch(e){console.error("Failed to parse message:",e)}}
         else media.playAudio(ev.data)
     },
     onClose:()=>{media.stopAudioPlayback();statusDot.className="dot reconnecting";statusText.textContent="Reconnecting..."},
@@ -32,6 +35,15 @@ const gemini=new GeminiClient({
 function handleMsg(m){
     if(m.type==="game_init"){updateHUD(m.game_state);if(m.checkpoint){checkpointTitle.textContent=m.checkpoint.title;addSys(m.checkpoint.description)}}
     else if(m.type==="scene_update"){updateHUD(m.game_state);if(m.image_base64){sceneImg.src=`data:image/png;base64,${m.image_base64}`;sceneImg.classList.remove("hidden");scenePlaceholder.classList.add("hidden")}if(m.game_state&&!m.game_state.alive)setTimeout(()=>showGameOver(m.game_state),2000)}
+    else if(m.type==="state_update"){
+        updateHUD(m.game_state);
+        if(m.npc_name) addSys("\uD83C\uDFAD "+m.npc_name+" appears");
+        if(m.game_state&&!m.game_state.alive) setTimeout(()=>showGameOver(m.game_state),2000);
+    }
+    else if(m.type==="scene_image"){
+        if(m.image_base64){sceneImg.src=`data:image/png;base64,${m.image_base64}`;sceneImg.classList.remove("hidden");scenePlaceholder.classList.add("hidden")}
+    }
+    else if(m.type==="error"){addSys("\u26A0 "+(m.error||"Unknown error"))}
     else if(m.type==="gemini"){
         const parsed=parseNpcLine(m.text);
         if(parsed.name&&!curNpc){curNpc=addNpcMsg(parsed.name,parsed.text)}
@@ -41,7 +53,7 @@ function handleMsg(m){
     else if(m.type==="user"){if(curUser)curUser.textContent+=m.text;else curUser=addMsg("player",m.text);scroll()}
     else if(m.type==="turn_complete"){curNpc=null;curUser=null}
     else if(m.type==="interrupted"){media.stopAudioPlayback();curNpc=null;curUser=null}
-    else if(m.type==="tool_call"&&m.name==="advance_scene"){try{const r=JSON.parse(m.result);if(r.checkpoint){checkpointTitle.textContent=r.checkpoint.title;addSys("📍 "+r.checkpoint.title)}}catch(e){}}
+    else if(m.type==="tool_call"&&m.name==="advance_scene"){try{const r=JSON.parse(m.result);if(r.checkpoint){checkpointTitle.textContent=r.checkpoint.title;addSys("\uD83D\uDCCD "+r.checkpoint.title)}}catch(e){console.warn("Tool result parse error:",e)}}
 }
 
 function parseNpcLine(text){
@@ -57,7 +69,11 @@ function addNpcMsg(name,text){
     transcript.appendChild(wrapper);scroll();return wrapper;
 }
 
-function updateHUD(s){if(!s)return;moneyEl.textContent=s.money;repEl.textContent=s.reputation;stressEl.textContent=s.stress}
+function updateHUD(s){
+    if(!s)return;
+    moneyEl.textContent=s.money;repEl.textContent=s.reputation;stressEl.textContent=s.stress;
+    try{localStorage.setItem("sf_game_state",JSON.stringify(s))}catch(e){}
+}
 function addMsg(type,text){const d=document.createElement("div");d.className=`msg ${type}`;d.textContent=text;transcript.appendChild(d);scroll();return d}
 function addSys(text){const d=document.createElement("div");d.className="msg system";d.textContent=text;transcript.appendChild(d);scroll()}
 function scroll(){transcript.scrollTop=transcript.scrollHeight}
@@ -93,11 +109,11 @@ startBtn.onclick=async()=>{
     gemini.connect();
 };
 
-restartBtn.onclick=()=>{gameoverScreen.classList.add("hidden");titleScreen.classList.remove("hidden");transcript.innerHTML="";sceneImg.classList.add("hidden");scenePlaceholder.classList.remove("hidden");media.stopAudioPlayback();media.stopAudio();gemini.disconnect()};
+restartBtn.onclick=()=>{localStorage.removeItem("sf_game_state");gameoverScreen.classList.add("hidden");titleScreen.classList.remove("hidden");transcript.innerHTML="";sceneImg.classList.add("hidden");scenePlaceholder.classList.remove("hidden");media.stopAudioPlayback();media.stopAudio();gemini.disconnect()};
 micBtn.onclick=async()=>{
-    if(media.isRecording){media.stopAudio();gemini.sendAudioStreamEnd();micBtn.textContent="🎤 Talk";micBtn.classList.remove("recording")}
-    else{await media.startAudio(d=>{if(gemini.isConnected())gemini.send(d)});micBtn.textContent="⏹ Stop";micBtn.classList.add("recording")}
+    if(media.isRecording){media.stopAudio();gemini.sendAudioStreamEnd();micBtn.textContent="\uD83C\uDFA4 Talk";micBtn.classList.remove("recording")}
+    else{await media.startAudio(d=>{if(gemini.isConnected())gemini.send(d)});micBtn.textContent="\u23F9 Stop";micBtn.classList.add("recording")}
 };
 sendBtn.onclick=sendText;textInput.onkeypress=e=>{if(e.key==="Enter")sendText()};
 function sendText(){const t=textInput.value.trim();if(t&&gemini.isConnected()){gemini.sendText(t);addMsg("player",t);textInput.value=""}}
-disconnectBtn.onclick=()=>{gemini.disconnect();media.stopAudioPlayback();media.stopAudio();micBtn.textContent="🎤 Talk";micBtn.classList.remove("recording")};
+disconnectBtn.onclick=()=>{gemini.disconnect();media.stopAudioPlayback();media.stopAudio();micBtn.textContent="\uD83C\uDFA4 Talk";micBtn.classList.remove("recording")};

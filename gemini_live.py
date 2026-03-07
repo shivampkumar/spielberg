@@ -108,7 +108,9 @@ class GeminiLive:
                                         try:
                                             fn = self.tool_mapping[fc.name]; args = fc.args or {}
                                             result = await fn(**args) if inspect.iscoroutinefunction(fn) else await asyncio.get_running_loop().run_in_executor(None, lambda: fn(**args))
-                                        except Exception as e: result = f"Error: {e}"
+                                        except Exception as e:
+                                            logger.error(f"Tool call '{fc.name}' failed: {e}")
+                                            result = f"Error: {e}"
                                         frs.append(types.FunctionResponse(name=fc.name, id=fc.id, response={"result": result}))
                                         await eq.put({"type":"tool_call","name":fc.name,"args":args,"result":result})
                                 await session.send_tool_response(function_responses=frs)

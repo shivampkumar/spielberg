@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from google.genai import types
 from gemini_live import GeminiLive, create_genai_client, MAX_QUEUE_SIZE
-from game_state import GameState, CHECKPOINTS
+from game_state import GameState, CHECKPOINTS, MIN_INTERACTIONS_PER_CHECKPOINT, NPC_REGISTRY
 from scene_generator import generate_scene_image
 
 load_dotenv()
@@ -35,7 +35,7 @@ async def root():
 async def get_checkpoints():
     return CHECKPOINTS
 
-def build_game_tools(game_state, scene_queue):
+def build_game_tools(game_state, scene_queue, text_q):
     decl = types.FunctionDeclaration(
         name="advance_scene",
         description="Advance the game to a new scene. Call when the player makes a choice or story progresses.",
@@ -55,8 +55,21 @@ def build_game_tools(game_state, scene_queue):
             game_state.make_choice(choice_made, money_delta, reputation_delta, stress_delta)
         if advance_checkpoint:
             cp = game_state.advance_checkpoint()
-            if cp: scene_description = cp["description"]
-        await scene_queue.put({"scene_description": scene_description, "state": game_state.to_dict()})
+            if cp:
+                scene_description = cp.get("image_prompt", cp["description"])
+                npcs = game_state.get_npcs_for_checkpoint()
+                if npcs:
+                    npc_info = "; ".join([f"{n['name']} ({n['role']}: {n['personality']})" for n in npcs])
+                    await text_q.put(f"[System: New checkpoint '{cp['title']}'. Available NPCs: {npc_info}. Pick one to introduce.]")
+            else:
+                if game_state.interactions_in_checkpoint < MIN_INTERACTIONS_PER_CHECKPOINT:
+                    await text_q.put(f"[System: Cannot advance checkpoint yet. Need {MIN_INTERACTIONS_PER_CHECKPOINT - game_state.interactions_in_checkpoint} more interactions.]")
+        scene_data = {"scene_description": scene_description, "state": game_state.to_dict()}
+        if npc_name:
+            scene_data["npc_name"] = npc_name
+        if npc_greeting:
+            scene_data["npc_greeting"] = npc_greeting
+        await scene_queue.put(scene_data)
         return json.dumps({"status": "ok", "game_state": game_state.to_dict(), "checkpoint": game_state.current_checkpoint()})
 
     return [types.Tool(function_declarations=[decl])], {"advance_scene": advance_scene}
@@ -73,7 +86,7 @@ async def websocket_endpoint(ws: WebSocket):
     text_q = asyncio.Queue(maxsize=MAX_QUEUE_SIZE)
 
     async def audio_out(data): await ws.send_bytes(data)
-    tools, tool_map = build_game_tools(game_state, scene_queue)
+    tools, tool_map = build_game_tools(game_state, scene_queue, text_q)
     client = get_genai_client()
     gemini = GeminiLive(client=client, tools=tools, tool_mapping=tool_map)
 
@@ -102,7 +115,21 @@ async def websocket_endpoint(ws: WebSocket):
                             if p.get("type")=="choice":
                                 await text_q.put(f"Player chose: {p['choice']}")
                                 continue
-                    except json.JSONDecodeError: pass
+                            if p.get("type") == "restore_state" and isinstance(p.get("state"), dict):
+                                restored = p["state"]
+                                for key in ["checkpoint", "scene", "money", "reputation", "stress", "alive", "story_summary", "interactions_in_checkpoint"]:
+                                    if key in restored:
+                                        setattr(game_state, key, restored[key])
+                                if "choices_made" in restored and isinstance(restored["choices_made"], list):
+                                    game_state.choices_made = restored["choices_made"]
+                                cp = game_state.current_checkpoint()
+                                await ws.send_json({"type": "game_init", "checkpoint": cp, "game_state": game_state.to_dict()})
+                                summary = game_state.story_summary
+                                await text_q.put(f"[System: Player reconnected. Story so far: {summary}. Checkpoint: {cp['title']}. Stats: ${game_state.money}, {game_state.reputation} rep, {game_state.stress} stress.]")
+                                logger.info(f"Restored state: checkpoint={game_state.checkpoint}")
+                                continue
+                    except json.JSONDecodeError:
+                        logger.warning(f"Invalid JSON from client: {t[:200]}")
                     await text_q.put(t)
         except WebSocketDisconnect:
             logger.info("Client disconnected")
@@ -113,18 +140,39 @@ async def websocket_endpoint(ws: WebSocket):
         try:
             while True:
                 sd = await scene_queue.get()
+                # Always send state update immediately
+                state_msg = {"type": "state_update", "game_state": sd["state"]}
+                if sd.get("npc_name"):
+                    state_msg["npc_name"] = sd["npc_name"]
+                if sd.get("npc_greeting"):
+                    state_msg["npc_greeting"] = sd["npc_greeting"]
+                await ws.send_json(state_msg)
+                # Image generation with timeout (best-effort)
                 try:
-                    r = await generate_scene_image(sd["scene_description"], client=client)
-                    await ws.send_json({"type":"scene_update","image":r.get("image_base64",""),"error":r.get("error",""),"game_state":sd["state"]})
-                except Exception as e: logger.error(f"Scene err: {e}")
-        except asyncio.CancelledError: pass
+                    r = await asyncio.wait_for(
+                        generate_scene_image(sd["scene_description"], client=client),
+                        timeout=15.0
+                    )
+                    if r.get("image_base64"):
+                        await ws.send_json({"type": "scene_image", "image_base64": r["image_base64"]})
+                    elif r.get("error"):
+                        logger.warning(f"Image gen error: {r['error']}")
+                except asyncio.TimeoutError:
+                    logger.warning("Scene image generation timed out (15s)")
+                except Exception as e:
+                    logger.error(f"Scene image error: {e}")
+        except asyncio.CancelledError:
+            pass
 
     async def ping():
         try:
             while True:
                 await asyncio.sleep(PING_INTERVAL)
                 await ws.send_text("ping")
-        except (asyncio.CancelledError, Exception): pass
+        except asyncio.CancelledError:
+            pass
+        except Exception as e:
+            logger.warning(f"Ping error: {e}")
 
     recv_task = asyncio.create_task(recv())
     scene_task = asyncio.create_task(scenes())
@@ -134,11 +182,16 @@ async def websocket_endpoint(ws: WebSocket):
     try:
         async for event in gemini.start_session(audio_q, video_q, text_q, audio_out):
             if event: await ws.send_json(event)
-    except Exception as e: logger.error(f"Session error: {e}")
+    except Exception as e:
+        logger.error(f"Session error: {e}")
+        try:
+            await ws.send_json({"type": "error", "error": f"Session error: {e}"})
+        except Exception:
+            pass
     finally:
         recv_task.cancel(); scene_task.cancel(); ping_task.cancel()
         try: await ws.close()
-        except: pass
+        except Exception: pass
 
 if __name__ == "__main__":
     import uvicorn
