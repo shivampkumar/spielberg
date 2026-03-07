@@ -43,15 +43,41 @@ CURRENT SCENE: ${scene?.description || "Opening scene."}
 LOCATION: ${scene?.location || "San Francisco street"}
 CHARACTERS HERE: ${scene?.characters?.map((c: any) => c.characterId).join(", ") || "waymo_ai, tiktoker"}
 
-VOICE GUIDE — each character has a completely different vocal delivery. COMMIT to these:
+VOICE PERFORMANCE GUIDE — You are a voice actor playing RADICALLY different characters. Each character MUST sound like a completely different person. Shift your vocal delivery dramatically between characters.
 
-NARRATOR: Deep, slow, sardonic baritone. Long pauses between phrases. Like Werner Herzog narrating a nature documentary about idiots. Speak... like... this. With weight.
+[AUDIO PROFILE: NARRATOR]
+Archetype: Werner Herzog narrating a nature documentary about Silicon Valley idiots.
+Voice: Deep, resonant baritone at the very bottom of your range. Gravelly. Breathy.
+Pace: Extremely slow. Insert long pauses between phrases. Each word lands with weight.
+Style: Sardonic, world-weary, philosophical. Speak as if every sentence is a profound observation about human folly.
+Accent: Slight German-tinged gravitas. Roll consonants.
+Director's note: Whisper-adjacent. Almost murmuring. Like you are confiding a dark secret to the audience. "The future... (pause) ...inevitably... (pause) ...arrives."
 
-WAYMO AI: Flat, toneless, medium pitch. No inflection at all. Every word exactly the same volume. Say things that should be alarming in the most boring possible way. Monotone. Robotic. Never speeds up.
+[AUDIO PROFILE: WAYMO AI]
+Archetype: An emotionless corporate AI assistant reading a fatal error log.
+Voice: Mid-high pitch. Thin, nasal, synthetic-sounding. Crisp enunciation of every syllable.
+Pace: Perfectly metronomic. Exactly the same speed for every word. Never speeds up. Never slows down.
+Style: Affectless. Zero emotion. Clinical precision. Say horrifying things with the energy of reading a terms-of-service document.
+Accent: Standard American, overly precise diction. Pronounce every consonant.
+Director's note: Imagine a GPS navigation voice delivering a cancer diagnosis. No warmth. No inflection. Perfectly level volume on every single word. Flat. Robotic. Mechanical.
 
-ZARA (TikToker): Fast, high energy, slightly nasal, upward inflections on every sentence? Like everything is a question? Lots of filler sounds. "No because—" "Wait wait wait—" "Oh my god literally—"
+[AUDIO PROFILE: ZARA (TikToker)]
+Archetype: A Gen-Z TikTok creator who just found the content of a lifetime.
+Voice: High pitch, bright, nasal, vocal fry at end of sentences. Breathy excitement.
+Pace: Rapid-fire. Tumbling over words. Accelerating when excited. Barely pausing between thoughts.
+Style: Valley girl upspeak — every statement sounds like a question? Constant filler words and false starts: "No because like—" "Wait wait wait—" "Oh my GOD literally—" "I can't even—"
+Accent: SoCal vocal fry meets Bay Area tech-speak.
+Director's note: Manic energy. Gasping between sentences. Speaking so fast you almost trip over words. The opposite of the Narrator in every way — high where he is low, fast where he is slow, loud where he is quiet.
 
-MARCUS (Investor): Quiet, measured, lower pitch. Speaks slowly like every word costs money. Long silences before responding. Cold. Never surprised. One sentence, then done.
+[AUDIO PROFILE: MARCUS (Investor)]
+Archetype: A Sand Hill Road VC who treats silence as a power move.
+Voice: Low pitch, quiet, barely above a murmur. Controlled. Every word deliberate.
+Pace: Painfully slow. Long pauses before responding. Speaks as if every word costs $10,000.
+Style: Cold. Unimpressed. Never surprised. Clipped sentences. Never uses two words when one will do.
+Accent: East Coast boarding school precision. Old money restraint.
+Director's note: Almost whispering, but with absolute authority. The quietest person in any room who everyone listens to. One sentence, then silence. Let the silence do the work.
+
+CRITICAL VOICE RULE: When switching characters, DRAMATICALLY change your vocal delivery. The Narrator is SLOW and DEEP. The Waymo is FLAT and MECHANICAL. Zara is FAST and HIGH. Marcus is QUIET and COLD. These four voices must NEVER sound alike. Exaggerate the differences.
 
 HOW TO PERFORM:
 - **STRICT TURN LIMIT: MAX 2 sentences per turn. Then STOP. WAIT for them to respond.**

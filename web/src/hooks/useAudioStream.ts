@@ -146,5 +146,26 @@ export function useAudioPlayback() {
     nextTimeRef.current = startTime + audioBuffer.duration;
   }, [ensureContext]);
 
-  return { playPcmChunk, ensureContext };
+  /** Returns a promise that resolves when all queued audio has finished playing. */
+  const waitForPlaybackEnd = useCallback((): Promise<void> => {
+    const ctx = ctxRef.current;
+    if (!ctx) return Promise.resolve();
+
+    const remaining = nextTimeRef.current - ctx.currentTime;
+    if (remaining <= 0) return Promise.resolve();
+
+    return new Promise((resolve) => setTimeout(resolve, remaining * 1000));
+  }, []);
+
+  const getPlaybackInfo = useCallback(() => {
+    const ctx = ctxRef.current;
+    if (!ctx) return { currentTime: 0, scheduledUntil: 0 };
+    return { currentTime: ctx.currentTime, scheduledUntil: nextTimeRef.current };
+  }, []);
+
+  const resetPlaybackTimeline = useCallback(() => {
+    nextTimeRef.current = 0;
+  }, []);
+
+  return { playPcmChunk, ensureContext, waitForPlaybackEnd, getPlaybackInfo, resetPlaybackTimeline };
 }

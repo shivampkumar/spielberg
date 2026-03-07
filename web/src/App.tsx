@@ -33,15 +33,21 @@ export default function App() {
     sendAudioChunk,
     sendText,
     setAudioHandler,
+    setTurnCompleteHandler,
   } = useEngine();
 
-  const { playPcmChunk, ensureContext } = useAudioPlayback();
+  const { playPcmChunk, ensureContext, waitForPlaybackEnd } = useAudioPlayback();
   const { isMicOn, toggleMic } = useAudioStream(sendAudioChunk);
 
   useEffect(() => {
     setAudioHandler((base64) => playPcmChunk(base64));
     return () => setAudioHandler(null);
   }, [setAudioHandler, playPcmChunk]);
+
+  useEffect(() => {
+    setTurnCompleteHandler(() => waitForPlaybackEnd());
+    return () => setTurnCompleteHandler(null);
+  }, [setTurnCompleteHandler, waitForPlaybackEnd]);
 
   const handleStart = useCallback(() => {
     ensureContext();
