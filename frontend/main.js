@@ -11,15 +11,20 @@ const FLASH_LINES=["SFO Airport. 6:47 PM.","$500 in your pocket.","A laptop. A d
 
 const media=new MediaHandler();
 const gemini=new GeminiClient({
-    onOpen:()=>{
+    onOpen:(isFirst)=>{
+        media.stopAudioPlayback();
         statusDot.className="dot connected";statusText.textContent="Live";
-        gemini.sendText("The player just arrived at SFO. You are Ray, a tired airport shuttle driver. Say something brief to the player.");
+        if(isFirst){
+            gemini.sendText("The player just arrived at SFO. You are Ray, a tired airport shuttle driver. Say something brief to the player.");
+        }else{
+            gemini.sendText("The player reconnected. Continue the current scene naturally.");
+        }
     },
     onMessage:(ev)=>{
         if(typeof ev.data==="string"){try{handleMsg(JSON.parse(ev.data))}catch(e){console.error(e)}}
         else media.playAudio(ev.data)
     },
-    onClose:()=>{statusDot.className="dot reconnecting";statusText.textContent="Reconnecting..."},
+    onClose:()=>{media.stopAudioPlayback();statusDot.className="dot reconnecting";statusText.textContent="Reconnecting..."},
     onError:()=>{statusText.textContent="Error"},
     onReconnectFailed:()=>{statusDot.className="dot disconnected";statusText.textContent="Disconnected"}
 });
@@ -88,11 +93,11 @@ startBtn.onclick=async()=>{
     gemini.connect();
 };
 
-restartBtn.onclick=()=>{gameoverScreen.classList.add("hidden");titleScreen.classList.remove("hidden");transcript.innerHTML="";sceneImg.classList.add("hidden");scenePlaceholder.classList.remove("hidden");gemini.disconnect()};
+restartBtn.onclick=()=>{gameoverScreen.classList.add("hidden");titleScreen.classList.remove("hidden");transcript.innerHTML="";sceneImg.classList.add("hidden");scenePlaceholder.classList.remove("hidden");media.stopAudioPlayback();media.stopAudio();gemini.disconnect()};
 micBtn.onclick=async()=>{
     if(media.isRecording){media.stopAudio();gemini.sendAudioStreamEnd();micBtn.textContent="🎤 Talk";micBtn.classList.remove("recording")}
     else{await media.startAudio(d=>{if(gemini.isConnected())gemini.send(d)});micBtn.textContent="⏹ Stop";micBtn.classList.add("recording")}
 };
 sendBtn.onclick=sendText;textInput.onkeypress=e=>{if(e.key==="Enter")sendText()};
 function sendText(){const t=textInput.value.trim();if(t&&gemini.isConnected()){gemini.sendText(t);addMsg("player",t);textInput.value=""}}
-disconnectBtn.onclick=()=>{gemini.disconnect();media.stopAudio();micBtn.textContent="🎤 Talk";micBtn.classList.remove("recording")};
+disconnectBtn.onclick=()=>{gemini.disconnect();media.stopAudioPlayback();media.stopAudio();micBtn.textContent="🎤 Talk";micBtn.classList.remove("recording")};
