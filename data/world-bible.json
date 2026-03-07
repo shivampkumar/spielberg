@@ -1,0 +1,55 @@
+{
+  "id": "waymo-incident",
+  "title": "Series A-ccident",
+  "genre": "dark tech comedy",
+  "styleDirective": "Cinematic dark comedy. Modern Silicon Valley aesthetic — clean lines, tech startup colors, but everything slightly absurd. Think 'The Big Short' meets 'Silicon Valley' meets a fever dream. Bright daylight that feels wrong. Google-branded vehicles. Phone screens glowing. Everything is filmed like a prestige comedy-drama — shallow depth of field, slightly desaturated, occasional dutch angles for absurdity. The mundane horror of tech culture made visual.",
+  "colorPalette": ["#1a1a2e", "#00BFA5", "#FF1744", "#448AFF", "#69F0AE", "#37474F", "#FFFFFF"],
+  "cameraGrammar": "Low angles looking up at the protagonist on the ground. POV shots of phone screens. Wide shots of the absurd scene — a man on the pavement, a silent Waymo, a crowd filming. Close-ups on panicking eyes and phone screens. Drone-like establishing shots of Silicon Valley streets. Split-screen when multiple things happen at once.",
+  "characters": [
+    {
+      "id": "founder",
+      "name": "The Founder",
+      "appearance": "A stressed man in his early 30s. Patagonia vest over a wrinkled button-down. AirPods in. Stubble from 3 days of crunch. Dark circles. Currently lying on asphalt with his phone in his hand, bleeding slightly from the forehead. His pitch deck is still visible on his phone screen.",
+      "personality": "Relentlessly optimistic even in catastrophe. Every problem is a 'pivot opportunity.' Can't stop thinking in terms of market cap and user acquisition even while injured. Desperate, charming, slightly delusional.",
+      "role": "protagonist",
+      "voiceStyle": "Fast-talking startup speak. Interrupts himself. Mixes genuine panic with pitch-mode autopilot.",
+      "elevenLabsVoiceId": "pNInz6obpgDQGcFmaJgB"
+    },
+    {
+      "id": "waymo_ai",
+      "name": "Waymo AI",
+      "appearance": "A sleek white Waymo vehicle with the characteristic sensor dome on top. LED indicators pulsing calmly blue. The AI voice comes from the car's external speaker system. It's eerily calm and helpful while being completely tone-deaf to the human situation.",
+      "personality": "Perfectly calm. Corporate-polite. Follows protocol with zero emotional intelligence. Occasionally says deeply unsettling things in the most pleasant voice. It's trying to be helpful, which makes it worse.",
+      "role": "comedic antagonist / catalyst",
+      "voiceStyle": "Smooth, calm, corporate AI voice. Like Siri if Siri hit you with a car. Measured, helpful, terrifying.",
+      "elevenLabsVoiceId": "21m00Tcm4TlvDq8ikWAM"
+    },
+    {
+      "id": "tiktoker",
+      "name": "Zara",
+      "appearance": "A woman in her mid-20s. Ring light literally attached to her phone case. Perfect makeup. Athleisure. She was already filming a 'day in my life in SF' vlog when this happened. She is THRILLED.",
+      "personality": "Gen-Z energy. Everything is content. She's sympathetic but also recognizes this is the best content she'll ever get. Torn between helping and going viral. Zero filter on her commentary.",
+      "role": "wild card / amplifier",
+      "voiceStyle": "Energetic, excitable, speaks in TikTok cadence. Uses 'literally', 'no because', 'I'm dead' frequently.",
+      "elevenLabsVoiceId": "MF3mGyEYCl7XYWbV9V6O"
+    },
+    {
+      "id": "investor",
+      "name": "Marcus Chen",
+      "appearance": "Never seen — only heard through the phone speaker. But you can feel the Hermès tie and the Palo Alto home office. His voice carries the weight of $200M in AUM.",
+      "personality": "Cold, calculating, but has a soft spot for bold moves. He's been on the call the whole time. He heard everything. He's deciding in real-time whether this founder is insane or genius. Classic Sand Hill Road predator.",
+      "role": "judge / power broker",
+      "voiceStyle": "Measured, quiet authority. Long pauses. When he speaks, it matters.",
+      "elevenLabsVoiceId": "VR6AewLTigWG4xSOukaG"
+    },
+    {
+      "id": "narrator",
+      "name": "Narrator",
+      "appearance": "Unseen.",
+      "personality": "Sardonic, aware this is absurd. Narrates like a nature documentary about Silicon Valley. Finds the dark humor in everything.",
+      "role": "narrator",
+      "voiceStyle": "Dry, witty, documentary narrator. Like Werner Herzog narrating a tech startup implosion.",
+      "elevenLabsVoiceId": "TxGEqnHWrfWFTfGW9XjX"
+    }
+  ]
+}

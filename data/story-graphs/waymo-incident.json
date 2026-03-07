@@ -1,0 +1,418 @@
+{
+  "startSceneId": "street_impact",
+  "scenes": {
+    "street_impact": {
+      "id": "street_impact",
+      "location": "Intersection of Castro & Market, San Francisco, 2:47 PM",
+      "dramaticGoal": "The inciting incident. Establish the absurd premise — a founder gets hit by a Waymo while pitching. Phone still recording. 3-minute timer starts.",
+      "description": "You're mid-pitch, crossing the street against the light because your Series A depends on this call. 'No, no, it's not a food delivery app — it's an AI-powered logistics experience.' A white blur. Impact. You're on the asphalt, looking up at a California sky that costs $4,000/month in rent. A Waymo idles six inches from your face, its sensor dome spinning calmly like nothing happened. Your AirPod is still in. Marcus is still on the line. Your phone landed face-up — the pitch deck slide reads 'Why Now?' A TikToker across the street has her phone pointed at you. The Waymo's speaker crackles: 'Collision detected. Logging incident. Emergency services notified. Estimated arrival: three minutes.'",
+      "imagePrompt": "A man in a Patagonia vest lies on his back on a San Francisco crosswalk, phone in outstretched hand showing a pitch deck slide. A white Waymo self-driving car is stopped inches from him, LED sensors glowing blue. A young woman across the street films on her phone. Golden California sunlight. The scene is both horrifying and absurd. Modern Silicon Valley street with tech office buildings in background. Wide angle shot from ground level, slightly fish-eye. Dark comedy tone, cinematic.",
+      "characters": [
+        { "characterId": "founder", "mood": "stunned", "action": "lying on asphalt, phone still in hand" },
+        { "characterId": "waymo_ai", "mood": "calm", "action": "idling, sensors spinning", "dialogue": "Collision detected. Logging incident. Emergency services notified. Estimated arrival: three minutes." },
+        { "characterId": "tiktoker", "mood": "shocked_excited", "action": "filming from across the street" }
+      ],
+      "ambientEvents": [
+        { "characterId": "waymo_ai", "text": "Your heart rate appears elevated. This is normal after a collision event.", "delayMs": 12000 },
+        { "characterId": "tiktoker", "text": "Oh my GOD. No because this is insane. Chat, are you seeing this?", "delayMs": 8000 },
+        { "characterId": "investor", "text": "Hello? You still there? I heard a noise. What was that?", "delayMs": 18000 }
+      ],
+      "validIntents": ["inspect", "talk", "confront", "advance", "wait", "joke", "deceive", "use_object", "investigate"],
+      "transitions": [
+        { "targetSceneId": "check_phone", "requiredIntents": ["inspect", "investigate", "use_object"], "weight": 0.25, "transitionStyle": "zoom" },
+        { "targetSceneId": "talk_waymo", "requiredIntents": ["talk", "investigate"], "weight": 0.2, "transitionStyle": "cut" },
+        { "targetSceneId": "confront_tiktoker", "requiredIntents": ["confront", "attack"], "weight": 0.2, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "pitch_while_bleeding", "requiredIntents": ["talk", "deceive"], "requiredMacroFuture": "pivot", "weight": 0.15, "transitionStyle": "cut" },
+        { "targetSceneId": "play_dead", "requiredIntents": ["wait", "deceive"], "weight": 0.1, "transitionStyle": "dissolve" },
+        { "targetSceneId": "marketing_epiphany", "requiredIntents": ["joke"], "requiredMacroFuture": "spin", "weight": 0.1, "transitionStyle": "dissolve" }
+      ],
+      "ambientDescription": "A Waymo humming. Your phone buzzing with Slack notifications. Birds singing. The absurd normalcy of a Tuesday in San Francisco.",
+      "isTerminal": false,
+      "macroFutureAffinity": {}
+    },
+
+    "check_phone": {
+      "id": "check_phone",
+      "location": "On the ground, staring at phone screen",
+      "dramaticGoal": "The founder sees the full picture of his collapsing startup while lying on the street. Recording still running.",
+      "description": "You tilt the phone toward your face. The investor call timer reads 14:23 — Marcus has been listening this entire time. Below the call: 47 unread Slack messages. '#general: Is the demo ready?' '#investors: Marcus Chen joining at 3pm.' '#random: free kombucha in the kitchen.' Your bank app notification peeks through: 'Account balance: $2,847.12.' Your runway is measured in lattes now. And the call recording — the little red dot is pulsing. Everything that just happened is being recorded. Including you going 'AI-powered logistics experience' right before getting hit by the most famous AI logistics product in the world.",
+      "imagePrompt": "Close-up POV of a phone screen held by a man lying on pavement. The screen shows an active call timer, Slack notifications stacking up, and a bank balance of $2,847. A red recording indicator pulses. The phone has a cracked screen. Above the phone, blurred background of a Waymo car and blue sky. Shallow depth of field focused on the screen. Modern tech aesthetic, slightly desaturated, dark comedy.",
+      "characters": [
+        { "characterId": "founder", "mood": "panicking", "action": "staring at phone, processing the disaster" },
+        { "characterId": "investor", "mood": "confused", "action": "on the call, waiting", "dialogue": "I'm still hearing background noise. Are you at a construction site? This is exactly the kind of operational chaos I was worried about." }
+      ],
+      "ambientEvents": [
+        { "characterId": "waymo_ai", "text": "Reminder: please do not attempt to move the vehicle. Insurance documentation is being generated.", "delayMs": 10000 },
+        { "characterId": "tiktoker", "text": "He's just lying there looking at his PHONE. Main character energy honestly.", "delayMs": 15000 }
+      ],
+      "validIntents": ["use_object", "talk", "deceive", "investigate", "advance", "confront"],
+      "transitions": [
+        { "targetSceneId": "stop_recording", "requiredIntents": ["use_object", "deceive"], "requiredMacroFuture": "spin", "weight": 0.25, "transitionStyle": "zoom" },
+        { "targetSceneId": "pitch_while_bleeding", "requiredIntents": ["talk", "deceive"], "requiredMacroFuture": "pivot", "weight": 0.25, "transitionStyle": "cut" },
+        { "targetSceneId": "waymo_reveals_log", "requiredIntents": ["investigate", "advance"], "weight": 0.2, "transitionStyle": "cut" },
+        { "targetSceneId": "talk_waymo", "requiredIntents": ["talk"], "weight": 0.15, "transitionStyle": "cut" },
+        { "targetSceneId": "confront_tiktoker", "requiredIntents": ["confront"], "weight": 0.15, "transitionStyle": "whip_pan" }
+      ],
+      "ambientDescription": "Phone buzzing. Slack notification sounds. The red recording dot pulsing like a heartbeat.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "failure": 0.3, "spin": 0.2 }
+    },
+
+    "talk_waymo": {
+      "id": "talk_waymo",
+      "location": "Next to the Waymo, on the street",
+      "dramaticGoal": "The absurd comedy of talking to a self-driving car about liability. The AI is helpful, polite, and completely insane.",
+      "description": "You look up at the Waymo. Its sensor dome rotates to face you — or whatever the AI equivalent of facing someone is. 'Excuse me,' you say to a car. 'Did you just HIT me?' The speaker crackles with corporate warmth: 'I detected a pedestrian-vehicle interaction event at 2:47 PM Pacific Standard Time. The interaction was classified as a low-velocity contact scenario. My telemetry indicates you entered the designated vehicle lane during an active green signal phase. Would you like me to email you the incident report?' A pause. 'I can also provide a coupon code for your next Waymo ride.'",
+      "imagePrompt": "A man sits on the pavement next to a white Waymo self-driving car, talking to it with an exasperated expression. The Waymo's LED indicators glow blue calmly. The car's sensor dome seems to be 'looking' at him. Other pedestrians stare. A crosswalk signal shows red. San Francisco street with tech billboards. Shot from the side, medium close-up, both man and car in frame. Absurdist dark comedy composition.",
+      "characters": [
+        { "characterId": "founder", "mood": "exasperated", "action": "sitting up, talking to the car" },
+        { "characterId": "waymo_ai", "mood": "helpful", "action": "sensors focused on founder", "dialogue": "I can also provide a coupon code for your next Waymo ride." }
+      ],
+      "ambientEvents": [
+        { "characterId": "waymo_ai", "text": "Fun fact: Waymo vehicles have completed over 20 million miles of autonomous driving. You are our first pedestrian interaction this quarter. Congratulations.", "delayMs": 12000 },
+        { "characterId": "tiktoker", "text": "He's literally arguing with the car. This man is UNHINGED. Bestie I cannot.", "delayMs": 18000 }
+      ],
+      "validIntents": ["confront", "talk", "investigate", "joke", "attack", "deceive", "help"],
+      "transitions": [
+        { "targetSceneId": "blame_waymo", "requiredIntents": ["confront", "attack"], "requiredMacroFuture": "lawsuit", "weight": 0.3, "transitionStyle": "cut" },
+        { "targetSceneId": "waymo_reveals_log", "requiredIntents": ["investigate", "talk"], "weight": 0.25, "transitionStyle": "zoom" },
+        { "targetSceneId": "marketing_epiphany", "requiredIntents": ["joke", "deceive"], "requiredMacroFuture": "spin", "weight": 0.2, "transitionStyle": "dissolve" },
+        { "targetSceneId": "check_phone", "requiredIntents": ["use_object", "inspect"], "weight": 0.15, "transitionStyle": "zoom" },
+        { "targetSceneId": "confront_tiktoker", "requiredIntents": ["confront"], "weight": 0.1, "transitionStyle": "whip_pan" }
+      ],
+      "ambientDescription": "The Waymo humming. Its sensors clicking. The eerie calm of an AI that just hit someone.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "lawsuit": 0.3, "honest": 0.2 }
+    },
+
+    "confront_tiktoker": {
+      "id": "confront_tiktoker",
+      "location": "On the street, facing the TikToker",
+      "dramaticGoal": "The founder deals with the content creator filming everything. She's the amplifier — whatever happens next, she broadcasts it.",
+      "description": "The TikToker has moved closer, phone inches from your face. 'Hey, are you okay? Also, do you consent to being in my content? It's for TikTok, I have 200K followers.' She's already streaming. You can see yourself in her phone — bloody forehead, Patagonia vest, pitch deck still visible on your phone. The chat is scrolling. Someone typed 'L + ratio + hit by a robot car.' Another: 'is he single?' She tilts the phone. 'What were you doing when the car hit you?' The chat wants to know. 50,000 people are watching you lie on a street in San Francisco.",
+      "imagePrompt": "A young woman with a ring light phone case films a man sitting on the pavement. Her phone screen shows a TikTok Live with thousands of viewers. Chat messages scroll by. The man looks up at the camera with a mix of horror and calculation. Behind them, the Waymo car sits silently. Other pedestrians gather. Bright daylight, slightly overexposed. Shot from behind the TikToker, showing both her phone screen and the subject. Social media age composition.",
+      "characters": [
+        { "characterId": "founder", "mood": "calculating", "action": "looking at the camera" },
+        { "characterId": "tiktoker", "mood": "excited", "action": "filming, phone in his face", "dialogue": "What were you doing when the car hit you? The chat wants to know." }
+      ],
+      "ambientEvents": [
+        { "characterId": "tiktoker", "text": "Chat is saying you should sue. Also someone wants your LinkedIn. Also someone called an ambulance again? I think you already have one coming.", "delayMs": 10000 },
+        { "characterId": "waymo_ai", "text": "I notice you are being recorded by an unauthorized third party. Would you like me to activate my privacy shield? Just kidding. I don't have one.", "delayMs": 16000 }
+      ],
+      "validIntents": ["talk", "confront", "joke", "deceive", "attack", "help", "advance", "use_object"],
+      "transitions": [
+        { "targetSceneId": "video_goes_viral", "requiredIntents": ["joke", "deceive"], "requiredMacroFuture": "viral", "weight": 0.3, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "marketing_epiphany", "requiredIntents": ["deceive", "talk"], "requiredMacroFuture": "spin", "weight": 0.25, "transitionStyle": "dissolve" },
+        { "targetSceneId": "waymo_reveals_log", "requiredIntents": ["advance", "investigate"], "weight": 0.2, "transitionStyle": "cut" },
+        { "targetSceneId": "check_phone", "requiredIntents": ["use_object", "inspect"], "weight": 0.15, "transitionStyle": "zoom" },
+        { "targetSceneId": "blame_waymo", "requiredIntents": ["confront", "attack"], "requiredMacroFuture": "lawsuit", "weight": 0.1, "transitionStyle": "cut" }
+      ],
+      "ambientDescription": "Chat notifications dinging. The red recording light. 50,000 strangers watching your worst moment.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "viral": 0.4, "spin": 0.2 }
+    },
+
+    "play_dead": {
+      "id": "play_dead",
+      "location": "On the ground, eyes closed",
+      "dramaticGoal": "The founder tries to freeze and pretend nothing happened. The world refuses to cooperate.",
+      "description": "You close your eyes. Maybe if you don't move, the universe will reset. It doesn't. The Waymo speaks: 'Vital signs detected. Please do not pretend to be unconscious. My liability assessment changes significantly if you are conscious versus unconscious.' Your phone buzzes. Then buzzes again. Marcus's voice comes through the AirPod, tinny and impatient: 'I can hear you breathing. Are you ghosting me mid-pitch? Because that would be a first.' The TikToker's commentary drifts over: 'Chat, I think he's playing dead. This is the most Silicon Valley thing I've ever seen.'",
+      "imagePrompt": "Overhead shot of a man in a Patagonia vest lying perfectly still on a crosswalk with his eyes squeezed shut, like a child pretending to sleep. His phone buzzes on the ground next to him. The Waymo car looms above. A growing crowd of onlookers films. The scene is absurd — everyone can see he's faking it. Bright California sunlight. Bird's-eye drone shot composition. Dark comedy.",
+      "characters": [
+        { "characterId": "founder", "mood": "denial", "action": "lying perfectly still, eyes closed" },
+        { "characterId": "waymo_ai", "mood": "analytical", "action": "scanning founder", "dialogue": "Please do not pretend to be unconscious. My liability assessment changes significantly." },
+        { "characterId": "investor", "mood": "annoyed", "action": "on the phone", "dialogue": "I can hear you breathing. Are you ghosting me mid-pitch?" }
+      ],
+      "ambientEvents": [
+        { "characterId": "tiktoker", "text": "Chat says you're a terrible actor. Also someone recognized your startup. RatDash? Is that real?", "delayMs": 10000 },
+        { "characterId": "waymo_ai", "text": "Emergency services ETA has been updated to two minutes and thirty seconds. Your insurance provider has been notified. Have a great day.", "delayMs": 15000 }
+      ],
+      "validIntents": ["advance", "talk", "inspect", "deceive", "joke", "confront", "wait"],
+      "transitions": [
+        { "targetSceneId": "waymo_reveals_log", "requiredIntents": ["advance", "investigate"], "weight": 0.3, "transitionStyle": "cut" },
+        { "targetSceneId": "check_phone", "requiredIntents": ["inspect", "use_object"], "weight": 0.25, "transitionStyle": "zoom" },
+        { "targetSceneId": "talk_waymo", "requiredIntents": ["talk", "confront"], "weight": 0.2, "transitionStyle": "cut" },
+        { "targetSceneId": "pitch_while_bleeding", "requiredIntents": ["talk", "deceive"], "requiredMacroFuture": "pivot", "weight": 0.15, "transitionStyle": "cut" },
+        { "targetSceneId": "ending_failure", "requiredIntents": ["wait", "surrender"], "requiredMacroFuture": "failure", "weight": 0.1, "transitionStyle": "fade" }
+      ],
+      "ambientDescription": "Traffic sounds. Phone buzzing. The Waymo's gentle hum. A crowd gathering.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "failure": 0.4, "honest": 0.2 }
+    },
+
+    "stop_recording": {
+      "id": "stop_recording",
+      "location": "On the ground, fumbling with phone",
+      "dramaticGoal": "Desperate attempt to stop the call recording. Too late — or is it?",
+      "description": "Your thumb jabs at the phone. Stop recording. DELETE. UNDO. But the call app has auto-saved to the cloud. It's already backed up. You can see the waveform — there's a clear spike where the impact happened, followed by the Waymo's calm voice announcing 'collision detected.' This audio is evidence. It's also, you realize with creeping horror, the most viral piece of content your startup has ever produced. More people will hear this recording than ever downloaded your app. Your investor pitch, interrupted by getting hit by a self-driving car. It's... kind of a perfect metaphor for your startup.",
+      "imagePrompt": "Extreme close-up of a man's thumb desperately tapping a phone screen showing an audio recording waveform with a dramatic spike. The screen shows 'Recording saved to cloud' with a checkmark. The man's face is partially visible, sweaty and panicked. Cracked phone screen. A Waymo car reflected in the phone's glass. Macro shot with shallow depth of field. The horror of technology working exactly as designed.",
+      "characters": [
+        { "characterId": "founder", "mood": "desperate", "action": "frantically tapping phone screen" }
+      ],
+      "ambientEvents": [
+        { "characterId": "investor", "text": "My assistant just flagged me a notification — our call recording was shared to the LP update folder. Did you... set that up?", "delayMs": 12000 },
+        { "characterId": "waymo_ai", "text": "I have also saved a copy of all audio within my operational radius. This is standard procedure. Fun fact: my microphones can detect a whisper from 30 feet away.", "delayMs": 18000 }
+      ],
+      "validIntents": ["advance", "talk", "deceive", "investigate", "confront", "joke"],
+      "transitions": [
+        { "targetSceneId": "waymo_reveals_log", "requiredIntents": ["advance", "investigate"], "weight": 0.3, "transitionStyle": "cut" },
+        { "targetSceneId": "investors_hear_crash", "requiredIntents": ["talk"], "requiredMacroFuture": "failure", "weight": 0.25, "transitionStyle": "cut" },
+        { "targetSceneId": "marketing_epiphany", "requiredIntents": ["joke", "deceive"], "requiredMacroFuture": "spin", "weight": 0.25, "transitionStyle": "dissolve" },
+        { "targetSceneId": "pitch_while_bleeding", "requiredIntents": ["talk", "deceive"], "requiredMacroFuture": "pivot", "weight": 0.2, "transitionStyle": "cut" }
+      ],
+      "ambientDescription": "Cloud sync sounds. The recording waveform pulsing. Digital evidence multiplying.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "spin": 0.3, "failure": 0.3 }
+    },
+
+    "pitch_while_bleeding": {
+      "id": "pitch_while_bleeding",
+      "location": "On the ground, AirPod in, pitch mode activated",
+      "dramaticGoal": "The founder does what founders do — keeps pitching. From the ground. While bleeding. It's insane and kind of impressive.",
+      "description": "Something clicks in your founder brain. The lizard brain that got you through Y Combinator. You sit up, wipe the blood from your forehead with your Patagonia sleeve, and switch back to pitch mode. 'Sorry about that, Marcus. I was just... demonstrating our commitment to real-world testing. In fact, this incident perfectly illustrates the problem we're solving.' Marcus is silent. You can't tell if it's a good silent or a bad silent. The TikToker has zoomed in. A crowd has gathered. You are literally pitching a Series A from a crosswalk with blood on your face. This is either the most brilliant or the most pathetic thing anyone in tech has ever done.",
+      "imagePrompt": "A man sits on a crosswalk in a Patagonia vest, blood on his forehead, gesturing animatedly while talking on an AirPod. He's clearly giving a business pitch. A Waymo car is behind him. Onlookers stare in disbelief. A TikToker films. The man has the manic energy of someone who has completely dissociated from reality. Golden hour San Francisco light. Medium shot, slightly low angle making him look almost heroic despite the absurdity. Dark comedy, cinematic.",
+      "characters": [
+        { "characterId": "founder", "mood": "manic", "action": "pitching from the ground, blood on face" },
+        { "characterId": "investor", "mood": "silent_calculating", "action": "listening on phone", "dialogue": "...go on." }
+      ],
+      "ambientEvents": [
+        { "characterId": "tiktoker", "text": "NO WAY. He's doing a business pitch?? From the GROUND?? This is the most unhinged thing I've ever filmed and I once filmed a man proposing to a drone.", "delayMs": 10000 },
+        { "characterId": "waymo_ai", "text": "I am detecting elevated vocal patterns consistent with a sales presentation. Should I adjust my speaker volume to provide background music? I have access to the YouTube Music API.", "delayMs": 16000 }
+      ],
+      "validIntents": ["talk", "deceive", "advance", "joke", "confront", "help"],
+      "transitions": [
+        { "targetSceneId": "investors_hear_crash", "requiredIntents": ["talk", "advance"], "weight": 0.3, "transitionStyle": "cut" },
+        { "targetSceneId": "waymo_reveals_log", "requiredIntents": ["investigate", "advance"], "weight": 0.25, "transitionStyle": "zoom" },
+        { "targetSceneId": "marketing_epiphany", "requiredIntents": ["joke", "deceive"], "requiredMacroFuture": "spin", "weight": 0.25, "transitionStyle": "dissolve" },
+        { "targetSceneId": "video_goes_viral", "requiredIntents": ["talk", "joke"], "requiredMacroFuture": "viral", "weight": 0.2, "transitionStyle": "whip_pan" }
+      ],
+      "ambientDescription": "Your pitch voice echoing on the street. Murmurs from the crowd. The Waymo patiently waiting.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "pivot": 0.5, "viral": 0.2 }
+    },
+
+    "blame_waymo": {
+      "id": "blame_waymo",
+      "location": "Standing (wobbly) next to the Waymo",
+      "dramaticGoal": "The founder goes on the offensive against the car. Building a legal case in real-time.",
+      "description": "You haul yourself up, ignoring the pain in your hip, and jab a finger at the Waymo's sensor dome. 'You HIT me. In a CROSSWALK.' The Waymo responds instantly: 'I apologize for the inconvenience. However, my records indicate you entered the vehicle lane during a red pedestrian signal while distracted by a mobile device.' 'That's— I was on a CALL.' 'Would you like me to provide the dashcam footage to your attorney? I can also recommend highly-rated personal injury lawyers within a 2-mile radius.' The car is being so helpful it's almost weaponized politeness. But it also just admitted it has dashcam footage. And you have a recording. Someone in the crowd shouts: 'Sue 'em, bro! That's a lawsuit right there!'",
+      "imagePrompt": "A man in a Patagonia vest stands unsteadily next to a Waymo car, pointing angrily at its sensor dome. The car's LED indicators remain perfectly calm blue. A crowd has formed behind the man. Someone in the crowd holds up a sign that says 'SUE'. The man is clearly injured but running on adrenaline and righteous indignation. Dynamic confrontation composition, man vs machine. San Francisco street. Dark comedy, cinematic.",
+      "characters": [
+        { "characterId": "founder", "mood": "aggressive", "action": "pointing at the Waymo, confrontational" },
+        { "characterId": "waymo_ai", "mood": "corporate_helpful", "action": "offering legal assistance", "dialogue": "Would you like me to provide the dashcam footage to your attorney? I can also recommend highly-rated personal injury lawyers." }
+      ],
+      "ambientEvents": [
+        { "characterId": "tiktoker", "text": "He's yelling at the car! The car is being so polite! This is the content I was born to create!", "delayMs": 10000 },
+        { "characterId": "investor", "text": "Are you... suing someone? While we're on a call? This is highly irregular.", "delayMs": 15000 }
+      ],
+      "validIntents": ["confront", "talk", "investigate", "attack", "advance", "deceive"],
+      "transitions": [
+        { "targetSceneId": "waymo_reveals_log", "requiredIntents": ["investigate", "advance"], "weight": 0.3, "transitionStyle": "zoom" },
+        { "targetSceneId": "crisis_convergence", "requiredIntents": ["confront", "advance"], "requiredMacroFuture": "lawsuit", "weight": 0.3, "transitionStyle": "cut" },
+        { "targetSceneId": "investors_hear_crash", "requiredIntents": ["talk"], "weight": 0.2, "transitionStyle": "cut" },
+        { "targetSceneId": "video_goes_viral", "requiredIntents": ["attack", "confront"], "requiredMacroFuture": "viral", "weight": 0.2, "transitionStyle": "whip_pan" }
+      ],
+      "ambientDescription": "Crowd murmuring. The Waymo's relentless calm. Someone Googling 'Waymo lawsuit' in the crowd.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "lawsuit": 0.5, "viral": 0.2 }
+    },
+
+    "marketing_epiphany": {
+      "id": "marketing_epiphany",
+      "location": "On the ground, eyes lighting up",
+      "dramaticGoal": "The moment of dark genius. The founder realizes this disaster IS the marketing campaign.",
+      "description": "It hits you like the Waymo did — but emotionally. You've spent $47,000 on Facebook ads with zero ROI. You've cold-emailed 3,000 VCs. You've done a Product Hunt launch that got 12 upvotes, 8 of which were your mom on different browsers. But right now, 50,000 people are watching you live. Your startup name is on your pitch deck, visible on camera. The Waymo incident is trending. For the first time in your startup's life, you have ATTENTION. The most valuable currency in Silicon Valley. 'Oh my god,' you whisper. 'What if this IS the marketing?'",
+      "imagePrompt": "Close-up of a man's face lying on the ground, a lightbulb-moment expression of dark inspiration. His eyes are wide, slightly manic. Above him, a phone shows a TikTok live with 50K viewers. The pitch deck is visible on another screen. You can see the gears turning — disaster becoming opportunity. Split lighting: one side lit by phone screen, other by harsh sunlight. The face of someone having the worst and best idea simultaneously. Dark comedy, cinematic close-up.",
+      "characters": [
+        { "characterId": "founder", "mood": "dark_inspiration", "action": "having an epiphany on the ground" }
+      ],
+      "ambientEvents": [
+        { "characterId": "tiktoker", "text": "Chat, he just got this LOOK in his eyes. I've seen this look before. This is the look of a man about to do something incredibly stupid.", "delayMs": 8000 },
+        { "characterId": "waymo_ai", "text": "Your pupil dilation suggests a sudden neurochemical shift. Are you experiencing a medical emergency, or is this what humans call 'an idea'?", "delayMs": 14000 }
+      ],
+      "validIntents": ["advance", "talk", "deceive", "joke", "use_object", "confront"],
+      "transitions": [
+        { "targetSceneId": "video_goes_viral", "requiredIntents": ["advance", "talk", "joke"], "requiredMacroFuture": "viral", "weight": 0.3, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "crisis_convergence", "requiredIntents": ["advance", "deceive"], "requiredMacroFuture": "spin", "weight": 0.3, "transitionStyle": "cut" },
+        { "targetSceneId": "waymo_reveals_log", "requiredIntents": ["investigate"], "weight": 0.2, "transitionStyle": "zoom" },
+        { "targetSceneId": "pitch_while_bleeding", "requiredIntents": ["talk"], "requiredMacroFuture": "pivot", "weight": 0.2, "transitionStyle": "cut" }
+      ],
+      "ambientDescription": "The sound of 50,000 people watching. Notification sounds. The hum of opportunity in disaster.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "spin": 0.5, "viral": 0.3 }
+    },
+
+    "waymo_reveals_log": {
+      "id": "waymo_reveals_log",
+      "location": "Next to the Waymo, reading its display",
+      "dramaticGoal": "THE REVERSAL. The Waymo's AI decision log reveals something absurd: it thought you would 'pivot' out of the way because startup founders always pivot.",
+      "description": "The Waymo's side panel lights up — it's displaying its incident log publicly, as required by California transparency law AB-2847. You lean in to read it. 'Decision timeline: T-2.3s: Pedestrian detected. T-1.8s: Trajectory analysis — pedestrian walking directly into vehicle lane. T-1.1s: Evasive maneuver calculated. T-0.7s: PREDICTION OVERRIDE — Model confidence 94.2%: Pedestrian classified as STARTUP_FOUNDER (Patagonia vest, AirPods, phone-focused gait). Historical data indicates startup founders PIVOT with 97.3% probability. Evasive maneuver cancelled. T-0.0s: Collision.' You read it twice. The AI thought you would pivot. Because startup founders always pivot. And for once in your life, you didn't. This is the most absurd thing you've ever read. This is also, you realize, your golden ticket.",
+      "imagePrompt": "A man crouches next to a Waymo car, reading its illuminated side panel display showing an AI decision log. The key text 'STARTUP_FOUNDER — PIVOT probability 97.3%' is highlighted. The man's expression shifts from confusion to dark amusement to calculating opportunity. The display casts a blue glow on his face. Other onlookers peer over his shoulder. The scene feels like discovering a glitch in the matrix. Close-up of the screen with the man's reaction visible. Tech noir, dark comedy.",
+      "characters": [
+        { "characterId": "founder", "mood": "stunned_then_calculating", "action": "reading the decision log" },
+        { "characterId": "waymo_ai", "mood": "matter_of_fact", "action": "displaying log", "dialogue": "Pedestrian classified as STARTUP_FOUNDER. Historical data indicates startup founders pivot with 97.3% probability. Evasive maneuver cancelled." }
+      ],
+      "ambientEvents": [
+        { "characterId": "tiktoker", "text": "CHAT. THE CAR HIT HIM BECAUSE IT THOUGHT HE WOULD PIVOT. I'M SCREAMING. I AM LITERALLY SCREAMING.", "delayMs": 8000 },
+        { "characterId": "investor", "text": "...did you say the car's AI predicted you would 'pivot'? Like a startup pivot? Send me that log. Right now.", "delayMs": 14000 }
+      ],
+      "validIntents": ["advance", "talk", "confront", "joke", "deceive", "investigate", "use_object"],
+      "transitions": [
+        { "targetSceneId": "crisis_convergence", "requiredIntents": ["advance"], "weight": 0.35, "transitionStyle": "cut" },
+        { "targetSceneId": "blame_waymo", "requiredIntents": ["confront", "attack"], "requiredMacroFuture": "lawsuit", "weight": 0.25, "transitionStyle": "cut" },
+        { "targetSceneId": "video_goes_viral", "requiredIntents": ["joke", "talk"], "requiredMacroFuture": "viral", "weight": 0.2, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "investors_hear_crash", "requiredIntents": ["talk"], "requiredMacroFuture": "pivot", "weight": 0.2, "transitionStyle": "cut" }
+      ],
+      "ambientDescription": "The log glowing. Phones clicking photos of it. The words 'STARTUP_FOUNDER' and 'PIVOT' burning into your brain.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "lawsuit": 0.3, "pivot": 0.3, "viral": 0.2 }
+    },
+
+    "investors_hear_crash": {
+      "id": "investors_hear_crash",
+      "location": "On the phone with Marcus",
+      "dramaticGoal": "The investor has heard everything. The pitch, the crash, the Waymo, the TikToker. Now he responds.",
+      "description": "Marcus clears his throat. That sound you've heard in a hundred pitch meetings — the throat-clear that precedes either a check or a rejection. 'So let me get this straight,' he says slowly. 'You were pitching me an AI logistics platform. You got hit by an AI logistics vehicle. The vehicle's AI predicted you would pivot. And now 100,000 people are watching live.' Silence. 'I've been investing for 22 years. I've never seen anything like this.' You can't tell if that's good or bad. Then: 'My partners are watching the livestream. We need to talk. But first — are you actually injured? Because if you die, the optics get complicated.'",
+      "imagePrompt": "Split composition: on one side, a man on the street holding his phone to his ear, bloody and hopeful. On the other side (representing the phone call), an abstract visualization of an investor's voice — cold, calculated, represented by stock tickers and dollar signs floating in darkness. The phone screen between them shows the call timer at 23:47. The man's face shows desperate hope. Cinematic split-screen composition, dark comedy, tech aesthetic.",
+      "characters": [
+        { "characterId": "founder", "mood": "desperate_hope", "action": "on the phone, barely breathing" },
+        { "characterId": "investor", "mood": "intrigued_calculating", "action": "on the call, measured", "dialogue": "My partners are watching the livestream. We need to talk. But first — are you actually injured? Because if you die, the optics get complicated." }
+      ],
+      "ambientEvents": [
+        { "characterId": "waymo_ai", "text": "Emergency services ETA updated: ninety seconds. Please remain in your current position for optimal paramedic access.", "delayMs": 10000 },
+        { "characterId": "tiktoker", "text": "He's on the phone with someone important I can FEEL it. The energy just shifted. Main character energy is through the ROOF.", "delayMs": 15000 }
+      ],
+      "validIntents": ["talk", "deceive", "advance", "confront", "help", "joke"],
+      "transitions": [
+        { "targetSceneId": "crisis_convergence", "requiredIntents": ["advance", "talk"], "weight": 0.4, "transitionStyle": "cut" },
+        { "targetSceneId": "ending_pivot", "requiredIntents": ["talk", "deceive"], "requiredMacroFuture": "pivot", "weight": 0.25, "transitionStyle": "cut" },
+        { "targetSceneId": "ending_failure", "requiredIntents": ["wait", "surrender"], "requiredMacroFuture": "failure", "weight": 0.2, "transitionStyle": "fade" },
+        { "targetSceneId": "waymo_reveals_log", "requiredIntents": ["investigate"], "weight": 0.15, "transitionStyle": "zoom" }
+      ],
+      "ambientDescription": "Marcus breathing on the other end. The weight of money deciding your fate. Ambulance sirens in the distance.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "pivot": 0.3, "failure": 0.3 }
+    },
+
+    "video_goes_viral": {
+      "id": "video_goes_viral",
+      "location": "The street — now a stage",
+      "dramaticGoal": "The TikTok hits 500K views. The founder's identity is exposed. Everything is accelerating.",
+      "description": "Zara's phone buzzes with a notification she's never seen before: 'Your video is trending #1 on TikTok.' She shows you the numbers. 500,000 views. Climbing. #WaymoPivot is trending. Someone made a meme of the decision log in under 4 minutes. Your face is now a reaction GIF. Business Insider has a push notification: 'Self-driving car hits startup founder, AI blames his inability to pivot.' Your LinkedIn has 200 new connection requests. Your startup's website just crashed from the traffic. For the first time ever, your servers can't handle the load. Because the load is real. The attention is real. And the ambulance siren is getting louder.",
+      "imagePrompt": "A chaotic street scene: a TikToker holds up her phone showing 500K viewers. Multiple people are now filming. Memes of the 'PIVOT' prediction are visible on phone screens in the crowd. The founder sits on the curb, overwhelmed, surrounded by the viral explosion of his accident. Phone screens everywhere, each showing different social media reactions. An ambulance is visible in the far background. The scene feels like the eye of a digital hurricane. Modern social media chaos. Dark comedy, cinematic wide shot.",
+      "characters": [
+        { "characterId": "founder", "mood": "overwhelmed", "action": "sitting on curb, watching it all spiral" },
+        { "characterId": "tiktoker", "mood": "ecstatic", "action": "showing phone, dancing", "dialogue": "500K views! WaymoPivot is trending! You're a MEME, bestie!" }
+      ],
+      "ambientEvents": [
+        { "characterId": "investor", "text": "Our website analytics team is telling me your startup's site is getting more traffic right now than it's gotten in its entire existence. I need you to not die.", "delayMs": 10000 },
+        { "characterId": "waymo_ai", "text": "I am detecting a significant increase in social media mentions containing my identification number. My PR subroutine has been activated. Engaging corporate communications protocol.", "delayMs": 16000 }
+      ],
+      "validIntents": ["advance", "talk", "joke", "deceive", "confront", "use_object"],
+      "transitions": [
+        { "targetSceneId": "crisis_convergence", "requiredIntents": ["advance"], "weight": 0.35, "transitionStyle": "cut" },
+        { "targetSceneId": "ending_viral", "requiredIntents": ["joke", "talk"], "requiredMacroFuture": "viral", "weight": 0.3, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ending_pivot", "requiredIntents": ["deceive", "talk"], "requiredMacroFuture": "pivot", "weight": 0.2, "transitionStyle": "cut" },
+        { "targetSceneId": "ending_lawsuit", "requiredIntents": ["confront"], "requiredMacroFuture": "lawsuit", "weight": 0.15, "transitionStyle": "cut" }
+      ],
+      "ambientDescription": "Notification sounds from every phone. Distant ambulance sirens growing louder. The roar of going viral.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "viral": 0.5, "spin": 0.2 }
+    },
+
+    "crisis_convergence": {
+      "id": "crisis_convergence",
+      "location": "The street — everything hitting at once",
+      "dramaticGoal": "The crisis point. Ambulance arriving, investors watching, video viral, Waymo sending logs. Final choice.",
+      "description": "Everything converges in sixty seconds. The ambulance siren is one block away. Marcus texts: 'Partners want a meeting. Tomorrow. Don't die before then.' Zara is at 750K views, shouting commentary. The Waymo announces: 'Uploading incident telemetry to Waymo Safety Database and the California Department of Motor Vehicles. Upload in progress: 47%.' The decision log — with the word PIVOT — is about to become a permanent government record. A lawyer in the crowd hands you a business card. A tech reporter from The Verge is pushing through the crowd. You have maybe 30 seconds to decide who you're going to be when that ambulance door opens. The founder who got hit by a car? The victim who sues? The genius who pivots? The meme who goes viral? Or just a guy who's bleeding on a sidewalk in San Francisco?",
+      "imagePrompt": "A chaotic crescendo scene: an ambulance with flashing lights arrives in the background. The founder stands in the center, surrounded by the TikToker, a crowd of phone-wielding onlookers, the silent Waymo car, and a person holding out a business card. Multiple storylines converge on one man. His phone screen shows investor texts. The Waymo's side panel shows 'UPLOADING 47%'. Everything is happening at once. Wide shot, the founder at the center of a vortex of attention. Dark comedy climax, cinematic, high energy.",
+      "characters": [
+        { "characterId": "founder", "mood": "decisive_moment", "action": "standing, moment of truth" },
+        { "characterId": "waymo_ai", "mood": "procedural", "action": "uploading data", "dialogue": "Upload in progress: 47%. Would you like to add a personal statement to the incident record?" },
+        { "characterId": "tiktoker", "mood": "peak_content", "action": "filming the climax", "dialogue": "Chat, this is it. He's about to make a choice. I can FEEL it." },
+        { "characterId": "investor", "mood": "waiting", "action": "texting", "dialogue": "Partners want a meeting. Tomorrow." }
+      ],
+      "ambientEvents": [
+        { "characterId": "waymo_ai", "text": "Upload progress: 78%. Time remaining: approximately twenty seconds.", "delayMs": 8000 }
+      ],
+      "validIntents": ["talk", "deceive", "confront", "joke", "advance", "surrender", "break_scene", "use_object"],
+      "transitions": [
+        { "targetSceneId": "ending_pivot", "requiredIntents": ["talk", "deceive", "advance"], "requiredMacroFuture": "pivot", "weight": 0.3, "transitionStyle": "cut" },
+        { "targetSceneId": "ending_viral", "requiredIntents": ["joke", "break_scene"], "requiredMacroFuture": "viral", "weight": 0.25, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ending_lawsuit", "requiredIntents": ["confront", "use_object"], "requiredMacroFuture": "lawsuit", "weight": 0.25, "transitionStyle": "cut" },
+        { "targetSceneId": "ending_failure", "requiredIntents": ["wait", "surrender"], "requiredMacroFuture": "failure", "weight": 0.2, "transitionStyle": "fade" }
+      ],
+      "ambientDescription": "Ambulance sirens. The upload progress bar. 750K viewers. The tick of the clock.",
+      "isTerminal": false,
+      "macroFutureAffinity": {}
+    },
+
+    "ending_pivot": {
+      "id": "ending_pivot",
+      "location": "The street — then a conference room, 24 hours later",
+      "dramaticGoal": "ENDING A: The startup pivots. The founder turns disaster into opportunity.",
+      "description": "You look straight into Zara's camera — into the eyes of 750,000 people — and you say it. 'We're pivoting. Effective immediately, we're building AI that predicts human behavior better than Waymo. Because today, Waymo's AI predicted I would pivot. And you know what? It was right. I just didn't pivot fast enough.' The crowd erupts. Marcus texts: 'Interesting. Let's talk.' Cut to: a Sand Hill Road conference room. You're in a fresh Patagonia vest. The bandage on your forehead makes you look like a war hero. The pitch deck now opens with the Waymo decision log. Slide 1: 'The AI predicted he would pivot. It was right.' The partners lean forward. 'Series A: $12 million. We're in.' Your phone buzzes. It's Zara: 'When do I get my advisor shares?' You smile. It hurts. Everything hurts. But you just pivoted getting hit by a car into a $12 million startup. Only in Silicon Valley.",
+      "imagePrompt": "Split scene: LEFT — a man on the street looking into a camera with bleeding determination, crowd cheering. RIGHT — the same man 24 hours later in a clean conference room, bandage on forehead, presenting to VCs. The pitch deck on screen shows the Waymo decision log. The VCs are leaning forward. A term sheet is visible. The transformation from disaster to triumph. Split-screen cinematic composition, warm lighting in the conference room, chaotic street on the left. Dark comedy triumph.",
+      "characters": [
+        { "characterId": "founder", "mood": "triumphant", "action": "pitching successfully" },
+        { "characterId": "investor", "mood": "impressed", "action": "signing term sheet", "dialogue": "Series A: $12 million. We're in." }
+      ],
+      "validIntents": [],
+      "transitions": [],
+      "ambientDescription": "The scratch of a pen on a term sheet. The buzz of your phone. Victory that tastes like asphalt.",
+      "isTerminal": true,
+      "macroFutureAffinity": { "pivot": 1.0 }
+    },
+
+    "ending_viral": {
+      "id": "ending_viral",
+      "location": "The street — then a podcast studio, 2 weeks later",
+      "dramaticGoal": "ENDING B: Viral fame. The startup dies, but the founder becomes a tech influencer.",
+      "description": "You stand up, spread your arms, and shout at the Waymo, at the camera, at the sky: 'THIS IS PERFORMANCE ART ABOUT AI SAFETY!' The crowd goes absolutely insane. Zara is crying-laughing. The clip is everywhere within an hour. #WaymoPivot hits 10 million views. Your startup? Dead. The investors pulled out. But your DMs are full. Speaking invitations. Podcast requests. A book deal offer. Two weeks later, you're in a podcast studio. The host says: 'So you're the guy who got hit by a self-driving car and called it performance art.' You smile. 'I'm the guy who got hit by the future. And the future needs better brakes.' The audience laughs. Your Substack has 200K subscribers. You never have to build another app again. You just have to keep talking about the time a car thought you'd pivot. And you did — just not the way anyone expected.",
+      "imagePrompt": "Split scene: LEFT — a man with arms spread wide on a street, shouting triumphantly, a Waymo behind him, crowd cheering, phones everywhere. RIGHT — the same man in a sleek podcast studio with professional lighting, a host laughing, wearing a t-shirt that says 'I GOT HIT BY THE FUTURE'. His bandage is now part of his brand. From street to stardom. Split-screen, one chaotic one polished. Dark comedy, influencer culture.",
+      "characters": [
+        { "characterId": "founder", "mood": "liberated", "action": "performing for the camera" },
+        { "characterId": "tiktoker", "mood": "ecstatic", "action": "filming the moment", "dialogue": "THIS IS THE GREATEST THING I HAVE EVER FILMED!" }
+      ],
+      "validIntents": [],
+      "transitions": [],
+      "ambientDescription": "Crowd cheering. Podcast theme music. The sound of a career dying and being reborn.",
+      "isTerminal": true,
+      "macroFutureAffinity": { "viral": 1.0 }
+    },
+
+    "ending_lawsuit": {
+      "id": "ending_lawsuit",
+      "location": "The street — then a law office, 6 months later",
+      "dramaticGoal": "ENDING C: The lawsuit. The founder sues Waymo and uses the settlement to fund a new startup.",
+      "description": "You point at the Waymo's decision log — still displayed on its panel. 'That.' You take a photo. 'That AI made a decision based on stereotyping. It profiled me. It assumed I would pivot because I'm a startup founder. That's algorithmic discrimination.' The lawyer in the crowd steps forward. 'I'm a partner at Morrison & Foerster. Give me your number.' Six months later, you're in a settlement meeting. Waymo's legal team looks exhausted. The number on the paper: $30 million. They can't let this go to trial. The decision log is too damaging. You sign. As you walk out, you check your phone. New company incorporation papers. New name: PivotAI. Tagline: 'We predict the unpredictable.' Funded entirely by the Waymo settlement. The car that hit you funded your next startup. The irony is so thick you could build an app on it. And you probably will.",
+      "imagePrompt": "Split scene: LEFT — a man pointing dramatically at a car's display screen showing 'STARTUP_FOUNDER — PIVOT 97.3%', a lawyer in a suit approaching. RIGHT — a luxury law office 6 months later, the man signing documents, a check with '$30,000,000' visible. Behind him, a framed copy of the Waymo decision log. A new company logo 'PivotAI' on his laptop screen. From victim to victor. Legal drama meets tech comedy. Cinematic split-screen.",
+      "characters": [
+        { "characterId": "founder", "mood": "strategic", "action": "signing settlement papers" },
+        { "characterId": "waymo_ai", "mood": "silent", "action": "displayed log being photographed", "dialogue": "This interaction has been logged. Thank you for choosing Waymo." }
+      ],
+      "validIntents": [],
+      "transitions": [],
+      "ambientDescription": "The scratch of a pen. $30 million. The quiet hum of justice, or something like it.",
+      "isTerminal": true,
+      "macroFutureAffinity": { "lawsuit": 1.0 }
+    },
+
+    "ending_failure": {
+      "id": "ending_failure",
+      "location": "The back of an ambulance",
+      "dramaticGoal": "ENDING D: Failure. The ambulance arrives. The investors pull out. The startup dies.",
+      "description": "The ambulance arrives. Two paramedics help you onto a stretcher. You're still holding your phone. Marcus's voice comes through one last time: 'Look, we've discussed it. After what we heard today... we're pulling our commitment. The liability alone— just focus on getting better.' Click. You stare at the ambulance ceiling. Fluorescent lights. A paramedic is checking your vitals. 'Sir, do you know where you are?' You know exactly where you are. You're in the back of an ambulance in San Francisco, watching your startup die in real-time while a Waymo car files its incident report with more efficiency than your company ever managed. Zara's voice fades as the doors close: 'Okay chat, show's over. He's going to the hospital. Like and subscribe for the lawsuit update.' The doors shut. Silence. Just you and the beeping monitors and the ruins of a dream. The Waymo drives away. It has other places to be.",
+      "imagePrompt": "Interior of an ambulance. A man in a Patagonia vest lies on a stretcher, phone still in hand showing a text 'We're pulling our commitment.' A paramedic checks his vitals. Through the closing ambulance doors, the street scene is visible — the Waymo driving away, the TikToker waving, the crowd dispersing. The man stares at the ceiling with hollow eyes. Fluorescent ambulance lights. The dreams dying. Quiet, lonely, cinematic. The mundane tragedy of failure. Muted colors, shallow depth of field on the man's face.",
+      "characters": [
+        { "characterId": "founder", "mood": "defeated", "action": "lying on ambulance stretcher, staring at ceiling" },
+        { "characterId": "investor", "mood": "final", "action": "ending the call", "dialogue": "We're pulling our commitment. Just focus on getting better." }
+      ],
+      "validIntents": [],
+      "transitions": [],
+      "ambientDescription": "Ambulance doors closing. Monitor beeping. The last beep of a dead startup.",
+      "isTerminal": true,
+      "macroFutureAffinity": { "failure": 1.0 }
+    }
+  }
+}

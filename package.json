@@ -1,0 +1,19 @@
+{
+  "name": "spielberg",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "server",
+    "web",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:server": "npm run dev -w server",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w shared && npm run build -w server && npm run build -w web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

@@ -1,0 +1,567 @@
+{
+  "startSceneId": "office_intro",
+  "scenes": {
+    "office_intro": {
+      "id": "office_intro",
+      "location": "Detective's office, 11 PM",
+      "dramaticGoal": "Establish mood and protagonist. Present the inciting incident — a knock at the door.",
+      "description": "Rain hammers the window of your cramped office on the third floor above a Chinatown noodle shop. The neon sign outside bleeds red and green across your desk. Half a bourbon, a loaded .38, a case file you've been staring at for three hours. Then — three sharp knocks on the frosted glass door.",
+      "imagePrompt": "Neo-noir detective's office at night. A lone man sits at a cluttered wooden desk, face half in shadow, half illuminated by a red and green neon sign bleeding through rain-streaked windows. Bourbon bottle, revolver, scattered papers. Cigarette smoke curling. The frosted glass door at the back reads 'PRIVATE INVESTIGATOR' backwards. Rain visible through the window. Extremely cinematic, high contrast, film grain, anamorphic lens. 1940s meets modern.",
+      "characters": [
+        { "characterId": "detective", "mood": "brooding", "action": "sitting at desk, staring at case file" }
+      ],
+      "validIntents": ["advance", "inspect", "wait", "talk", "attack", "use_object"],
+      "transitions": [
+        { "targetSceneId": "door_opened_vivian", "requiredIntents": ["advance", "talk"], "weight": 0.35, "transitionStyle": "cut" },
+        { "targetSceneId": "door_ignored", "requiredIntents": ["wait"], "weight": 0.15, "transitionStyle": "dissolve" },
+        { "targetSceneId": "door_armed", "requiredIntents": ["attack", "use_object"], "weight": 0.25, "transitionStyle": "cut" },
+        { "targetSceneId": "door_peephole", "requiredIntents": ["inspect"], "weight": 0.25, "transitionStyle": "zoom" }
+      ],
+      "ambientDescription": "Rain, distant traffic, the buzz of the neon sign, a dripping faucet somewhere.",
+      "isTerminal": false,
+      "macroFutureAffinity": {}
+    },
+
+    "door_opened_vivian": {
+      "id": "door_opened_vivian",
+      "location": "Detective's office doorway",
+      "dramaticGoal": "Introduce Vivian. She's desperate, beautiful, and clearly hiding something. Create immediate tension and choice.",
+      "description": "You pull the door open. A woman stands in the hallway, soaked to the bone. Emerald silk dress, dark hair plastered to her face, pearl necklace catching the dim light. She looks like a million dollars that someone dropped in the gutter. 'You're the detective,' she says. It isn't a question. 'They're going to kill me tonight. You're the only person in this city I haven't already tried.'",
+      "imagePrompt": "A stunning woman in a soaked emerald silk dress stands in a dimly lit hallway doorway, backlit by flickering fluorescent light. She has East Asian features, dark red lipstick, dark hair in vintage waves plastered wet to her face. Pearl necklace. Mascara slightly smudged. She looks desperate and beautiful. The detective is seen from behind in the foreground, silhouetted. Neo-noir lighting, rain dripping, cinematic composition, film grain.",
+      "characters": [
+        { "characterId": "detective", "mood": "guarded", "action": "standing at open door" },
+        { "characterId": "vivian", "mood": "desperate", "action": "standing in doorway, soaked", "dialogue": "They're going to kill me tonight. You're the only person in this city I haven't already tried." }
+      ],
+      "validIntents": ["talk", "help", "inspect", "flirt", "confront", "evade", "wait"],
+      "transitions": [
+        { "targetSceneId": "vivian_inside_ally", "requiredIntents": ["help", "talk"], "requiredMacroFuture": "ally", "weight": 0.3, "transitionStyle": "dissolve" },
+        { "targetSceneId": "vivian_inside_suspicious", "requiredIntents": ["confront", "inspect"], "requiredMacroFuture": "mystery", "weight": 0.25, "transitionStyle": "cut" },
+        { "targetSceneId": "vivian_flirt", "requiredIntents": ["flirt"], "requiredMacroFuture": "romance", "weight": 0.15, "transitionStyle": "dissolve" },
+        { "targetSceneId": "vivian_turned_away", "requiredIntents": ["evade", "wait"], "requiredMacroFuture": "disaster", "weight": 0.15, "transitionStyle": "fade" },
+        { "targetSceneId": "ambush_hallway", "requiredIntents": ["attack"], "requiredMacroFuture": "chase", "weight": 0.15, "transitionStyle": "whip_pan" }
+      ],
+      "ambientDescription": "Rain in the hallway, her perfume — jasmine and something chemical. Distant sirens.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "ally": 0.3, "romance": 0.2, "mystery": 0.2 }
+    },
+
+    "door_ignored": {
+      "id": "door_ignored",
+      "location": "Detective's office",
+      "dramaticGoal": "Build suspense. The silence after ignoring the knock is more threatening than the knock itself.",
+      "description": "You don't move. The knocking stops. Silence — heavier than before. Then: the soft whisper of paper sliding under your door. A folded note on expensive cream paper. You unfold it. In elegant handwriting: 'Mr. Chen sends his regards. You have until dawn.' Below it, a photograph. It's you, taken this morning, from across the street. You didn't notice anyone.",
+      "imagePrompt": "Close-up of a man's rough hands unfolding a cream-colored note on a cluttered desk. The note reads elegantly handwritten text. A black-and-white surveillance photograph is partially visible. Dramatic overhead lighting creates deep shadows. Bourbon glass and revolver nearby. Neo-noir, extreme close-up, cinematic, film grain, warm amber tones with cool shadows.",
+      "characters": [
+        { "characterId": "detective", "mood": "alarmed", "action": "reading the note at desk" }
+      ],
+      "validIntents": ["investigate", "advance", "attack", "evade", "use_object", "talk"],
+      "transitions": [
+        { "targetSceneId": "chase_begins", "requiredIntents": ["evade", "advance"], "requiredMacroFuture": "chase", "weight": 0.3, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "call_eddie", "requiredIntents": ["talk", "investigate"], "requiredMacroFuture": "mystery", "weight": 0.35, "transitionStyle": "dissolve" },
+        { "targetSceneId": "arm_up_office", "requiredIntents": ["attack", "use_object"], "requiredMacroFuture": "betrayal", "weight": 0.2, "transitionStyle": "cut" },
+        { "targetSceneId": "vivian_breaks_in", "requiredIntents": ["wait"], "weight": 0.15, "transitionStyle": "cut" }
+      ],
+      "ambientDescription": "Dead silence. The neon sign flickers. Your heartbeat.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "mystery": 0.4, "chase": 0.3, "disaster": 0.2 }
+    },
+
+    "door_armed": {
+      "id": "door_armed",
+      "location": "Detective's office",
+      "dramaticGoal": "The detective takes a defensive posture. This creates a tense standoff when the door opens.",
+      "description": "You slide the .38 off the desk and thumb back the hammer. Old habits. You flatten against the wall beside the door, gun up, breathing slow. 'It's open,' you call out. The handle turns. A nervous little man in a cheap brown suit stumbles in — Eddie Malone, of all people. He sees the gun and nearly swallows his own tongue. 'Jesus, don't shoot! I got something you need to hear!'",
+      "imagePrompt": "A tense scene in a noir detective's office. A weathered detective in a charcoal suit presses against the wall beside a door, revolver drawn and pointed upward. A wiry nervous man in a cheap brown suit stumbles through the doorway, hands raised, gold tooth glinting, face terrified. Dramatic low-angle shot, high contrast lighting, deep shadows, film grain, neo-noir style.",
+      "characters": [
+        { "characterId": "detective", "mood": "alert", "action": "pressed against wall, gun drawn" },
+        { "characterId": "eddie", "mood": "terrified", "action": "stumbling through doorway, hands up", "dialogue": "Jesus, don't shoot! I got something you need to hear!" }
+      ],
+      "validIntents": ["talk", "confront", "attack", "help", "inspect"],
+      "transitions": [
+        { "targetSceneId": "eddie_spills", "requiredIntents": ["talk", "help"], "requiredMacroFuture": "mystery", "weight": 0.35, "transitionStyle": "dissolve" },
+        { "targetSceneId": "eddie_confronted", "requiredIntents": ["confront", "attack"], "requiredMacroFuture": "betrayal", "weight": 0.3, "transitionStyle": "cut" },
+        { "targetSceneId": "eddie_searched", "requiredIntents": ["inspect"], "requiredMacroFuture": "mystery", "weight": 0.2, "transitionStyle": "cut" },
+        { "targetSceneId": "ambush_hallway", "requiredIntents": ["evade"], "requiredMacroFuture": "chase", "weight": 0.15, "transitionStyle": "whip_pan" }
+      ],
+      "ambientDescription": "Eddie's ragged breathing. The click of the hammer. Rain outside.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "mystery": 0.3, "betrayal": 0.3, "chase": 0.2 }
+    },
+
+    "door_peephole": {
+      "id": "door_peephole",
+      "location": "Detective's office door",
+      "dramaticGoal": "Give the detective information before committing. Build suspense through observation.",
+      "description": "You ease out of the chair and move to the door. Through the cloudy peephole: a woman. Young, beautiful, scared. She keeps glancing down the hallway like something's following her. Her dress is expensive but she's been running — one heel is broken. She raises her hand to knock again, and you see her knuckles are bruised. This isn't a social call.",
+      "imagePrompt": "POV through a circular peephole with fish-eye distortion. A scared beautiful woman in a wet emerald dress is visible in a dimly lit hallway, looking over her shoulder anxiously. Her knuckles are bruised, one heel broken. Fluorescent lights flicker behind her. The circular peephole frame creates a voyeuristic, suspenseful composition. Neo-noir, distorted perspective, cinematic, film grain.",
+      "characters": [
+        { "characterId": "detective", "mood": "cautious", "action": "looking through peephole" },
+        { "characterId": "vivian", "mood": "scared", "action": "standing in hallway, glancing nervously" }
+      ],
+      "validIntents": ["advance", "talk", "wait", "inspect", "attack"],
+      "transitions": [
+        { "targetSceneId": "door_opened_vivian", "requiredIntents": ["advance", "talk"], "weight": 0.5, "transitionStyle": "cut" },
+        { "targetSceneId": "door_ignored", "requiredIntents": ["wait"], "weight": 0.2, "transitionStyle": "dissolve" },
+        { "targetSceneId": "door_armed", "requiredIntents": ["attack"], "weight": 0.15, "transitionStyle": "cut" },
+        { "targetSceneId": "window_escape", "requiredIntents": ["evade"], "requiredMacroFuture": "chase", "weight": 0.15, "transitionStyle": "whip_pan" }
+      ],
+      "ambientDescription": "Your own breathing. Her footsteps shifting. Distant elevator ding.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "mystery": 0.3, "ally": 0.2 }
+    },
+
+    "vivian_inside_ally": {
+      "id": "vivian_inside_ally",
+      "location": "Detective's office, inside",
+      "dramaticGoal": "Build the alliance. She tells partial truth. Establish mutual need.",
+      "description": "You step aside. She walks in like she owns the place, even dripping on your floor. You pour her a bourbon. She takes it without thanks — drinks it without flinching. 'My husband was murdered six hours ago,' she says, setting the glass down. 'The police say it was suicide. It wasn't. Mr. Chen had him killed because he found the ledger.' She looks at you with those dark eyes. 'I have the ledger. I need someone to help me survive the night.'",
+      "imagePrompt": "Interior of a noir detective's office. A beautiful woman in an emerald dress sits in a leather chair, holding a bourbon glass, her expression intense and guarded. The detective leans against his desk facing her, arms crossed. Between them on the desk: a thick leather-bound ledger. Warm amber lamplight creates intimate pools of light amid deep shadows. Rain streams down the window behind them. Neo-noir, cinematic two-shot composition, film grain.",
+      "characters": [
+        { "characterId": "detective", "mood": "intrigued", "action": "leaning against desk, arms crossed" },
+        { "characterId": "vivian", "mood": "controlled desperation", "action": "sitting, holding bourbon", "dialogue": "I have the ledger. I need someone to help me survive the night." }
+      ],
+      "validIntents": ["talk", "help", "inspect", "confront", "investigate", "flirt"],
+      "transitions": [
+        { "targetSceneId": "rooftop_escape", "requiredIntents": ["help", "advance"], "requiredMacroFuture": "ally", "weight": 0.3, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ledger_examine", "requiredIntents": ["inspect", "investigate"], "requiredMacroFuture": "mystery", "weight": 0.3, "transitionStyle": "zoom" },
+        { "targetSceneId": "vivian_lie_caught", "requiredIntents": ["confront"], "requiredMacroFuture": "betrayal", "weight": 0.2, "transitionStyle": "cut" },
+        { "targetSceneId": "vivian_flirt", "requiredIntents": ["flirt"], "requiredMacroFuture": "romance", "weight": 0.2, "transitionStyle": "dissolve" }
+      ],
+      "ambientDescription": "The clink of glass. Her perfume filling the room. Rain intensifying outside.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "ally": 0.5, "mystery": 0.3 }
+    },
+
+    "vivian_inside_suspicious": {
+      "id": "vivian_inside_suspicious",
+      "location": "Detective's office, inside",
+      "dramaticGoal": "The detective challenges Vivian. She's cornered and reveals something she shouldn't know.",
+      "description": "You let her in but keep the desk between you. 'How'd you know my name?' you ask. She hesitates — first honest reaction. 'Your name is on the door.' 'My name's on the door. But you said it before you read the door.' The silence stretches. Her composure cracks just a fraction. 'Eddie sent me,' she whispers. 'Eddie Malone?' You haven't talked to Eddie in six months. Not since the Chen case went sideways.",
+      "imagePrompt": "Two figures face each other across a cluttered detective's desk in tense confrontation. The detective stands behind the desk, pointing accusingly. The woman in the emerald dress stands on the other side, her composure cracking, one hand gripping the back of a chair. The desk lamp between them creates a sharp line of light and shadow dividing the frame. Neo-noir, confrontational composition, dutch angle, film grain, high contrast.",
+      "characters": [
+        { "characterId": "detective", "mood": "suspicious", "action": "standing behind desk, confrontational" },
+        { "characterId": "vivian", "mood": "cornered", "action": "gripping chair back", "dialogue": "Eddie sent me." }
+      ],
+      "validIntents": ["confront", "talk", "investigate", "help", "attack"],
+      "transitions": [
+        { "targetSceneId": "call_eddie", "requiredIntents": ["talk", "investigate"], "requiredMacroFuture": "mystery", "weight": 0.35, "transitionStyle": "dissolve" },
+        { "targetSceneId": "vivian_lie_caught", "requiredIntents": ["confront"], "requiredMacroFuture": "betrayal", "weight": 0.3, "transitionStyle": "cut" },
+        { "targetSceneId": "vivian_inside_ally", "requiredIntents": ["help"], "requiredMacroFuture": "ally", "weight": 0.2, "transitionStyle": "dissolve" },
+        { "targetSceneId": "ambush_hallway", "requiredIntents": ["attack", "evade"], "requiredMacroFuture": "chase", "weight": 0.15, "transitionStyle": "whip_pan" }
+      ],
+      "ambientDescription": "Tension humming. The neon sign buzzing louder. Her breathing quickening.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "mystery": 0.4, "betrayal": 0.3 }
+    },
+
+    "eddie_spills": {
+      "id": "eddie_spills",
+      "location": "Detective's office",
+      "dramaticGoal": "Eddie reveals critical information about Mr. Chen's operation. Stakes escalate.",
+      "description": "Eddie collapses into the chair, mopping his face with a dirty handkerchief. 'Chen's cleaning house. Everyone who touched the Wharf deal. Paulie's dead. Marco's dead. That accountant — what's her name — she's gone too.' He leans forward. 'You were on that case, remember? You're on the list.' He pulls a creased photograph from his pocket. Six faces. Yours is circled in red. Three of the others already have X marks through them.",
+      "imagePrompt": "A nervous wiry man in a cheap brown suit sits in a leather chair in a detective's office, leaning forward conspiratorially, holding out a creased photograph. His face is sweaty, gold tooth visible. The detective's hand reaches into frame to take the photo. On the desk: a bourbon bottle and two glasses. Overhead lamp creates a cone of light in darkness. Neo-noir, intimate conspiratorial composition, warm tones, film grain.",
+      "characters": [
+        { "characterId": "eddie", "mood": "panicked", "action": "sitting, showing photograph", "dialogue": "You're on the list." },
+        { "characterId": "detective", "mood": "grim", "action": "taking the photograph" }
+      ],
+      "validIntents": ["talk", "investigate", "help", "confront", "evade", "attack"],
+      "transitions": [
+        { "targetSceneId": "rooftop_escape", "requiredIntents": ["evade", "advance"], "requiredMacroFuture": "chase", "weight": 0.3, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ledger_examine", "requiredIntents": ["investigate", "inspect"], "requiredMacroFuture": "mystery", "weight": 0.25, "transitionStyle": "zoom" },
+        { "targetSceneId": "eddie_confronted", "requiredIntents": ["confront", "attack"], "requiredMacroFuture": "betrayal", "weight": 0.25, "transitionStyle": "cut" },
+        { "targetSceneId": "vivian_breaks_in", "requiredIntents": ["wait", "talk"], "weight": 0.2, "transitionStyle": "cut" }
+      ],
+      "ambientDescription": "Eddie's nervous tapping. The photograph in your hands. Your name circled in red.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "chase": 0.3, "mystery": 0.3, "disaster": 0.2 }
+    },
+
+    "chase_begins": {
+      "id": "chase_begins",
+      "location": "Office building stairwell",
+      "dramaticGoal": "Pure adrenaline. The detective runs. The hunt is on.",
+      "description": "You grab the .38, your coat, and the note. Down the back stairs — no elevator, not tonight. Your footsteps echo in the concrete stairwell. Below you: the heavy tromp of boots. At least two of them. Above: a door slams open. They came from both directions. You're between the third and second floor. There's a window. It's a twelve-foot drop to the fire escape of the building next door.",
+      "imagePrompt": "A man in a charcoal suit races down a concrete stairwell, coat flying behind him, revolver in hand. The stairwell is lit by harsh fluorescent lights with deep shadows between floors. Below him, dark silhouettes of two men ascending. Motion blur on the running figure. Dramatic vertical composition looking down the stairwell. Neo-noir, action sequence, high contrast, film grain, anamorphic lens distortion.",
+      "characters": [
+        { "characterId": "detective", "mood": "adrenaline", "action": "running down stairwell" }
+      ],
+      "validIntents": ["evade", "attack", "advance", "use_object"],
+      "transitions": [
+        { "targetSceneId": "alley_escape", "requiredIntents": ["evade", "advance"], "weight": 0.4, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "stairwell_fight", "requiredIntents": ["attack"], "weight": 0.35, "transitionStyle": "cut" },
+        { "targetSceneId": "ending_disaster", "requiredIntents": ["wait", "surrender"], "requiredMacroFuture": "disaster", "weight": 0.25, "transitionStyle": "fade" }
+      ],
+      "ambientDescription": "Echoing footsteps. Heavy breathing. The squeal of rubber soles on concrete.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "chase": 0.6, "disaster": 0.2 }
+    },
+
+    "rooftop_escape": {
+      "id": "rooftop_escape",
+      "location": "Rooftop, Chinatown",
+      "dramaticGoal": "Climactic rooftop scene. The city sprawls below. A choice must be made.",
+      "description": "The rain hits harder up here. Chinatown spreads below — a grid of neon and shadow. Vivian stands at the roof's edge, the ledger clutched to her chest. Behind you, the stairwell door. Chen's men are three floors down and climbing. 'There's a fire escape on the east side,' Vivian says, pointing. 'But once we go down, we can't come back up.' Across the alley, another rooftop — maybe eight feet. Jumpable. Maybe.",
+      "imagePrompt": "A dramatic rooftop scene at night in the rain. A man in a charcoal suit and a woman in an emerald dress stand at the edge of a Chinatown rooftop. Below them, a sea of neon signs in red and green, wet streets reflecting light. The woman clutches a leather ledger to her chest. Wind and rain whip around them. The gap between buildings is visible. Cinematic wide shot, neo-noir, rain streaks, neon reflections, dramatic sky, film grain.",
+      "characters": [
+        { "characterId": "detective", "mood": "determined", "action": "surveying options" },
+        { "characterId": "vivian", "mood": "urgent", "action": "pointing to fire escape, clutching ledger", "dialogue": "Once we go down, we can't come back up." }
+      ],
+      "validIntents": ["advance", "evade", "help", "talk", "attack", "use_object"],
+      "transitions": [
+        { "targetSceneId": "ending_ally", "requiredIntents": ["advance", "help"], "requiredMacroFuture": "ally", "weight": 0.35, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ending_romance", "requiredIntents": ["help", "flirt"], "requiredMacroFuture": "romance", "weight": 0.2, "transitionStyle": "dissolve" },
+        { "targetSceneId": "ending_betrayal", "requiredIntents": ["confront", "attack"], "requiredMacroFuture": "betrayal", "weight": 0.25, "transitionStyle": "cut" },
+        { "targetSceneId": "ending_disaster", "requiredIntents": ["wait", "surrender"], "requiredMacroFuture": "disaster", "weight": 0.2, "transitionStyle": "fade" }
+      ],
+      "ambientDescription": "Howling wind. Rain on concrete. Neon buzzing far below. Distant thunder.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "ally": 0.3, "chase": 0.3 }
+    },
+
+    "ending_ally": {
+      "id": "ending_ally",
+      "location": "Dawn, moving car",
+      "dramaticGoal": "Resolution: trust earned. Two broken people driving toward uncertain hope.",
+      "description": "You made the jump. She made the jump. You ran through alleys that smelled like garbage and old rain, past sleeping drunks and stray cats, until you found your car where you left it on Mulberry. Now you're driving west, the first grey light cracking the horizon. The ledger is in the back seat. Vivian is in the passenger seat, finally asleep, mascara smeared, still beautiful. In the rearview mirror, Chinatown shrinks. Mr. Chen will come looking. But not tonight. Tonight, you survived. And for the first time in years, you're not alone.",
+      "imagePrompt": "Interior of a vintage car at dawn. A weathered detective drives, one hand on the wheel, eyes on the road ahead. A beautiful woman sleeps in the passenger seat, emerald dress rumpled, face peaceful. The first golden light of dawn streams through the windshield. In the rearview mirror, city lights recede. A leather ledger sits on the back seat. Warm golden tones mixing with cool blue remnants of night. Intimate, hopeful, cinematic, film grain, soft focus on the sleeping woman.",
+      "characters": [
+        { "characterId": "detective", "mood": "quietly hopeful", "action": "driving" },
+        { "characterId": "vivian", "mood": "sleeping peacefully", "action": "asleep in passenger seat" }
+      ],
+      "validIntents": [],
+      "transitions": [],
+      "ambientDescription": "Engine humming. Dawn birdsong. The rhythm of the road.",
+      "isTerminal": true,
+      "macroFutureAffinity": { "ally": 1.0 }
+    },
+
+    "ending_betrayal": {
+      "id": "ending_betrayal",
+      "location": "Rooftop confrontation",
+      "dramaticGoal": "Resolution: trust destroyed. Vivian was playing a deeper game.",
+      "description": "You reach for the ledger and she steps back. 'I'm sorry,' she says, and she almost sounds like she means it. From the stairwell door behind you: Mr. Chen, flanked by his men. He's smiling. 'Thank you for bringing her to the roof,' he says to you. Then to Vivian: 'And thank you for bringing him.' She walks to Chen's side. The pearl necklace was the signal all along. She never needed saving. You were the mark. The city sprawls below. Chen's men step forward. The rain keeps falling.",
+      "imagePrompt": "A tense rooftop scene. An imposing silver-haired man in a black suit (Mr. Chen) stands flanked by bodyguards near a stairwell door. A woman in an emerald dress stands at his side, her expression conflicted. The detective stands alone in the rain, betrayed, facing them all. Dramatic triangular composition. Red neon light from below. High contrast, rain streaks, noir tragedy. Film grain, cinematic, wide angle.",
+      "characters": [
+        { "characterId": "detective", "mood": "devastated", "action": "standing alone, cornered" },
+        { "characterId": "vivian", "mood": "conflicted", "action": "standing beside Chen", "dialogue": "I'm sorry." },
+        { "characterId": "the_dragon", "mood": "triumphant", "action": "smiling, flanked by bodyguards", "dialogue": "Thank you for bringing her to the roof." }
+      ],
+      "validIntents": [],
+      "transitions": [],
+      "ambientDescription": "Rain. Chen's quiet laughter. The click of guns being readied.",
+      "isTerminal": true,
+      "macroFutureAffinity": { "betrayal": 1.0 }
+    },
+
+    "ending_romance": {
+      "id": "ending_romance",
+      "location": "Safe house, near dawn",
+      "dramaticGoal": "Resolution: connection in the chaos. Two people choosing each other despite everything.",
+      "description": "The safe house is a room above a laundromat in the garment district. One bed, one chair, one window. You barricade the door. Vivian sits on the bed and for the first time, she lets the mask drop completely. She cries — quiet, exhausted tears. You sit beside her. No words for a while. Then her hand finds yours. 'I lied about some things,' she says. 'But not about needing you.' The ledger can wait until morning. Chen can wait. Right now there's just this room, and the sound of rain, and two people who chose not to be alone tonight.",
+      "imagePrompt": "A small intimate room above a laundromat at night. A man and woman sit side by side on a simple bed, her hand on his. She's been crying, mascara streaked, but she's looking at him with vulnerability. He looks back with quiet tenderness. A single warm bulb illuminates them. Rain on the window. A leather ledger forgotten on a chair. Intimate, tender, warm amber tones, soft focus, cinematic, film grain. Romantic but melancholic.",
+      "characters": [
+        { "characterId": "detective", "mood": "tender", "action": "sitting beside her" },
+        { "characterId": "vivian", "mood": "vulnerable", "action": "holding his hand, tears drying", "dialogue": "I lied about some things. But not about needing you." }
+      ],
+      "validIntents": [],
+      "transitions": [],
+      "ambientDescription": "Rain on tin roof. Distant rumble of laundry machines. Warmth.",
+      "isTerminal": true,
+      "macroFutureAffinity": { "romance": 1.0 }
+    },
+
+    "ending_disaster": {
+      "id": "ending_disaster",
+      "location": "Detective's office, dawn",
+      "dramaticGoal": "Resolution: too late, too slow. The world moved on without you.",
+      "description": "Dawn finds you back in your office. Alone. The bourbon is finished. Vivian never came, or she came and you missed her. Eddie's dead — you heard it on the radio. Shot twice behind the Pearl Dragon restaurant. Chen's operation continues, invisible and untouchable. The photograph of the six faces is on your desk. Four of them crossed out now. Yours still circled. You light a cigarette and watch the morning light creep across the floor like something that doesn't belong here. Tomorrow you'll be brave. Tonight, you're just tired.",
+      "imagePrompt": "A detective sits alone in his office at dawn, slumped in his chair. Empty bourbon bottle on the desk. A crumpled photograph with crossed-out faces. Cigarette burning in an ashtray, a long curl of smoke rising. Morning light streams through dirty windows, dust motes floating. The room feels empty, defeated. The man stares at nothing. Melancholic, exhausted, muted dawn colors, deep shadows remain, neo-noir, film grain, lonely composition.",
+      "characters": [
+        { "characterId": "detective", "mood": "defeated", "action": "slumped in chair, staring at nothing" }
+      ],
+      "validIntents": [],
+      "transitions": [],
+      "ambientDescription": "Morning traffic starting. A distant radio. The taste of ash.",
+      "isTerminal": true,
+      "macroFutureAffinity": { "disaster": 1.0 }
+    },
+
+    "vivian_flirt": {
+      "id": "vivian_flirt",
+      "location": "Detective's office",
+      "dramaticGoal": "Chemistry crackles. The detective and Vivian circle each other with words.",
+      "description": "You pour two bourbons and slide one across the desk. 'You know,' you say, 'most damsels in distress at least bring flowers.' She almost smiles. Almost. 'I'm not a damsel. And you're not much of a detective if you think charm is going to make me trust you faster.' 'Wasn't trying charm,' you say. 'That was my A-material.' Now she does smile. Just barely. 'Fine. Your A-material needs work. But the bourbon's good.' Lightning flashes outside. In the brief white light, her eyes find yours. Something shifts.",
+      "imagePrompt": "Two people face each other across a detective's desk, each holding a bourbon glass. Flirtatious tension in the air. The woman in emerald leans forward slightly, a half-smile on her red lips. The detective tilts his head, a rare hint of warmth in his eyes. Lightning illuminates them briefly through the rain-streaked window. Warm intimate lighting, two-shot composition, shallow depth of field, neo-noir romance, film grain.",
+      "characters": [
+        { "characterId": "detective", "mood": "charming", "action": "leaning back, bourbon in hand" },
+        { "characterId": "vivian", "mood": "guarded amusement", "action": "leaning forward, half-smiling", "dialogue": "Your A-material needs work. But the bourbon's good." }
+      ],
+      "validIntents": ["talk", "flirt", "help", "investigate", "confront"],
+      "transitions": [
+        { "targetSceneId": "ending_romance", "requiredIntents": ["flirt", "help"], "requiredMacroFuture": "romance", "weight": 0.35, "transitionStyle": "dissolve" },
+        { "targetSceneId": "vivian_inside_ally", "requiredIntents": ["talk", "help"], "requiredMacroFuture": "ally", "weight": 0.3, "transitionStyle": "dissolve" },
+        { "targetSceneId": "vivian_lie_caught", "requiredIntents": ["investigate", "confront"], "requiredMacroFuture": "betrayal", "weight": 0.2, "transitionStyle": "cut" },
+        { "targetSceneId": "ambush_hallway", "requiredIntents": ["attack"], "requiredMacroFuture": "chase", "weight": 0.15, "transitionStyle": "whip_pan" }
+      ],
+      "ambientDescription": "Thunder. Clinking glasses. The electricity between two guarded people.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "romance": 0.5, "ally": 0.3 }
+    },
+
+    "call_eddie": {
+      "id": "call_eddie",
+      "location": "Detective's office, phone call",
+      "dramaticGoal": "Investigation deepens. Eddie provides a lead but at a cost.",
+      "description": "The phone rings four times. Five. You're about to hang up when Eddie answers, whispering. 'Are you insane calling me? They're watching my place.' 'Who left a note under my door, Eddie?' Silence. Then: 'Meet me at the Pearl Dragon. Back booth. One hour. And bring your gun.' The line goes dead. You stare at the phone. The Pearl Dragon is Chen's restaurant. Either Eddie is setting a trap, or he's desperate enough to meet you in the lion's den. Either way, you're going.",
+      "imagePrompt": "Close-up of a detective's hand gripping a vintage rotary telephone receiver, knuckles white. His face is partially visible in the background, half-lit by the desk lamp, expression grim and determined. The phone cord coils into shadow. On the desk nearby, the threatening note and photograph are visible. Extreme close-up, shallow depth of field, warm amber light, neo-noir, film grain, tension.",
+      "characters": [
+        { "characterId": "detective", "mood": "determined", "action": "on the phone" },
+        { "characterId": "eddie", "mood": "terrified", "action": "whispering on phone", "dialogue": "Meet me at the Pearl Dragon. Back booth. One hour. And bring your gun." }
+      ],
+      "validIntents": ["advance", "investigate", "evade", "help", "use_object"],
+      "transitions": [
+        { "targetSceneId": "rooftop_escape", "requiredIntents": ["advance", "investigate"], "weight": 0.4, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "chase_begins", "requiredIntents": ["evade"], "requiredMacroFuture": "chase", "weight": 0.3, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ending_disaster", "requiredIntents": ["wait"], "requiredMacroFuture": "disaster", "weight": 0.15, "transitionStyle": "fade" },
+        { "targetSceneId": "arm_up_office", "requiredIntents": ["use_object", "attack"], "weight": 0.15, "transitionStyle": "cut" }
+      ],
+      "ambientDescription": "The dial tone. Ticking clock. Your own heartbeat.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "mystery": 0.4, "chase": 0.3 }
+    },
+
+    "alley_escape": {
+      "id": "alley_escape",
+      "location": "Chinatown back alley",
+      "dramaticGoal": "The chase continues through atmospheric Chinatown streets. Meeting point with an unexpected ally.",
+      "description": "The fire escape rattles as you drop into the alley. Your ankles scream but you keep running. Steam rises from grates. Red lanterns sway overhead. You duck behind a dumpster as headlights sweep past. Footsteps — they're in the alley behind you. Then a side door opens and a hand yanks you inside. It's Vivian. She's holding the ledger like a weapon. 'Stop running away from me,' she hisses. 'I've been trying to find you all night.'",
+      "imagePrompt": "A rain-soaked Chinatown alley at night. Red paper lanterns hang overhead, steam rises from grates. A man in a charcoal suit crouches behind a dumpster, breathing hard. A woman's hand reaches from an open doorway, grabbing his arm. Red and green neon reflections on wet cobblestones. Motion and urgency. Wide-angle shot looking down the alley, cinematic depth, neo-noir, film grain, atmospheric.",
+      "characters": [
+        { "characterId": "detective", "mood": "adrenaline", "action": "being pulled through doorway" },
+        { "characterId": "vivian", "mood": "fierce", "action": "pulling him inside", "dialogue": "Stop running away from me. I've been trying to find you all night." }
+      ],
+      "validIntents": ["talk", "help", "confront", "evade", "attack"],
+      "transitions": [
+        { "targetSceneId": "rooftop_escape", "requiredIntents": ["help", "advance"], "requiredMacroFuture": "ally", "weight": 0.35, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ending_romance", "requiredIntents": ["flirt", "help"], "requiredMacroFuture": "romance", "weight": 0.2, "transitionStyle": "dissolve" },
+        { "targetSceneId": "ending_betrayal", "requiredIntents": ["confront", "attack"], "requiredMacroFuture": "betrayal", "weight": 0.25, "transitionStyle": "cut" },
+        { "targetSceneId": "ending_disaster", "requiredIntents": ["evade", "wait"], "requiredMacroFuture": "disaster", "weight": 0.2, "transitionStyle": "fade" }
+      ],
+      "ambientDescription": "Dripping water. Distant shouts. The smell of wet garbage and frying oil.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "ally": 0.3, "chase": 0.3, "romance": 0.2 }
+    },
+
+    "ambush_hallway": {
+      "id": "ambush_hallway",
+      "location": "Office building hallway",
+      "dramaticGoal": "Sudden violence. Chen's men were already in the building.",
+      "description": "You step into the hallway and immediately know you're not alone. Two men in dark coats at the end of the corridor. One of them raises a hand — not a gun, not yet. 'Mr. Chen would like a word,' he says calmly. Behind you, the stairwell door opens. A third man. You're boxed in. The fluorescent light above you flickers. Three on one. The .38 has six rounds. The math is simple. The question is whether you want to do the math.",
+      "imagePrompt": "A tense hallway standoff. A detective stands in the center of a dimly lit corridor, hand near his holster. Two men in dark coats stand at the far end, silhouetted. Behind the detective, a third man emerges from a stairwell door. Flickering fluorescent lights create strobing shadows. The hallway narrows with perspective, creating claustrophobia. Low angle, high contrast, neo-noir, menacing, film grain.",
+      "characters": [
+        { "characterId": "detective", "mood": "cornered", "action": "standing in hallway, hand near gun" }
+      ],
+      "validIntents": ["attack", "talk", "evade", "surrender", "deceive"],
+      "transitions": [
+        { "targetSceneId": "stairwell_fight", "requiredIntents": ["attack"], "weight": 0.35, "transitionStyle": "cut" },
+        { "targetSceneId": "chase_begins", "requiredIntents": ["evade"], "requiredMacroFuture": "chase", "weight": 0.3, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ending_betrayal", "requiredIntents": ["talk", "surrender"], "requiredMacroFuture": "betrayal", "weight": 0.2, "transitionStyle": "fade" },
+        { "targetSceneId": "ending_disaster", "requiredIntents": ["wait", "surrender"], "requiredMacroFuture": "disaster", "weight": 0.15, "transitionStyle": "fade" }
+      ],
+      "ambientDescription": "Fluorescent buzz. Leather shoes on linoleum. Your pulse in your ears.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "chase": 0.3, "betrayal": 0.3, "disaster": 0.2 }
+    },
+
+    "stairwell_fight": {
+      "id": "stairwell_fight",
+      "location": "Office building stairwell",
+      "dramaticGoal": "Action climax. Raw, messy fight in a confined space.",
+      "description": "You move first. The .38 barks twice — the fluorescent light explodes and the hallway goes dark. In the confusion you shoulder through the stairwell door. One of them follows too fast. You catch him with an elbow, feel cartilage give way. His gun clatters down the stairs. The other two are coming. You grab the fallen gun — now you have twelve rounds and a bloody nose. Down or up? Below is the street and more of Chen's people. Above is the roof, and maybe — just maybe — a way out.",
+      "imagePrompt": "A brutal fight in a dark stairwell, lit only by emergency exit signs casting red light. A detective in a charcoal suit grapples with a man in a dark coat. A gun lies fallen on the concrete steps. Motion blur on the struggling figures. Another figure descends from above. Broken glass from a shattered light. Visceral, kinetic, low angle looking up the stairwell, neo-noir action, film grain, red and black palette.",
+      "characters": [
+        { "characterId": "detective", "mood": "savage", "action": "fighting in stairwell" }
+      ],
+      "validIntents": ["advance", "evade", "attack"],
+      "transitions": [
+        { "targetSceneId": "rooftop_escape", "requiredIntents": ["advance", "evade"], "weight": 0.5, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "alley_escape", "requiredIntents": ["evade"], "weight": 0.3, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ending_disaster", "requiredIntents": ["wait"], "requiredMacroFuture": "disaster", "weight": 0.2, "transitionStyle": "fade" }
+      ],
+      "ambientDescription": "Grunts. Echoing impacts. The metallic taste of blood.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "chase": 0.5, "disaster": 0.2 }
+    },
+
+    "vivian_turned_away": {
+      "id": "vivian_turned_away",
+      "location": "Detective's office",
+      "dramaticGoal": "The detective pushes Vivian away. This seals a darker path.",
+      "description": "'I don't do charity cases,' you say, and start to close the door. Her hand shoots out. 'Then do it for money. I'll pay whatever you want.' 'Not interested.' You close the door. Through the frosted glass, you watch her silhouette stand there for ten seconds. Then she turns and walks away. Her heels click down the hallway. Getting quieter. Gone. You pour another bourbon. That feeling in your gut — you tell yourself it's the whiskey.",
+      "imagePrompt": "View through frosted glass door. The silhouette of a woman in a dress is visible, standing still, then turning to walk away. Her form becomes blurrier as she recedes. Inside, the detective's hand rests on the door, a bourbon glass in his other hand. The frosted glass reads 'PRIVATE INVESTIGATOR' backwards. Melancholic, lonely, warm interior vs cool hallway, neo-noir, film grain.",
+      "characters": [
+        { "characterId": "detective", "mood": "cold", "action": "closing the door" },
+        { "characterId": "vivian", "mood": "rejected", "action": "walking away", "dialogue": "Then do it for money. I'll pay whatever you want." }
+      ],
+      "validIntents": ["wait", "investigate", "advance", "talk"],
+      "transitions": [
+        { "targetSceneId": "door_ignored", "requiredIntents": ["wait"], "weight": 0.3, "transitionStyle": "dissolve" },
+        { "targetSceneId": "call_eddie", "requiredIntents": ["investigate", "talk"], "weight": 0.35, "transitionStyle": "dissolve" },
+        { "targetSceneId": "chase_begins", "requiredIntents": ["advance", "evade"], "requiredMacroFuture": "chase", "weight": 0.2, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ending_disaster", "requiredIntents": ["wait"], "requiredMacroFuture": "disaster", "weight": 0.15, "transitionStyle": "fade" }
+      ],
+      "ambientDescription": "Receding footsteps. Silence. The weight of a door closed too soon.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "disaster": 0.4, "mystery": 0.3 }
+    },
+
+    "ledger_examine": {
+      "id": "ledger_examine",
+      "location": "Detective's desk",
+      "dramaticGoal": "The ledger reveals the scope of Chen's operation. Stakes become personal.",
+      "description": "The ledger is handwritten. Meticulous columns of numbers, names, dates. It takes you twenty minutes to understand what you're looking at: payments to every judge, cop, and politician in the district. And there — page 47 — your name. A payment made to you two years ago. Money you never received. Someone framed you as being on Chen's payroll. The whole case you worked, the one that went sideways — it was designed to. You were never investigating Chen. You were being set up by him. This ledger doesn't just expose Chen. It buries you too.",
+      "imagePrompt": "Extreme close-up of weathered hands holding open a leather-bound ledger on a desk. Rows of meticulous handwritten numbers and names visible. One entry is circled — the detective's own name. A desk lamp creates a focused pool of light on the pages. The detective's shocked face is partially visible, reflected in reading glasses. Bourbon glass nearby. Dramatic revelation lighting, neo-noir, macro lens feel, film grain.",
+      "characters": [
+        { "characterId": "detective", "mood": "shocked", "action": "reading the ledger" }
+      ],
+      "validIntents": ["investigate", "talk", "advance", "confront", "evade"],
+      "transitions": [
+        { "targetSceneId": "rooftop_escape", "requiredIntents": ["advance", "evade"], "weight": 0.35, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ending_betrayal", "requiredIntents": ["confront"], "requiredMacroFuture": "betrayal", "weight": 0.25, "transitionStyle": "cut" },
+        { "targetSceneId": "call_eddie", "requiredIntents": ["talk", "investigate"], "weight": 0.25, "transitionStyle": "dissolve" },
+        { "targetSceneId": "ending_ally", "requiredIntents": ["help"], "requiredMacroFuture": "ally", "weight": 0.15, "transitionStyle": "dissolve" }
+      ],
+      "ambientDescription": "Page rustling. Your own sharp intake of breath. The clock ticking louder.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "mystery": 0.4, "betrayal": 0.3 }
+    },
+
+    "eddie_confronted": {
+      "id": "eddie_confronted",
+      "location": "Detective's office",
+      "dramaticGoal": "Eddie cracks under pressure and reveals his true role.",
+      "description": "You grab Eddie by the collar and slam him against the wall. 'Who sent you, Eddie? And don't say you came on your own.' His gold tooth flashes as he grimaces. 'Okay, okay! Chen sent me. He wanted me to see if you'd run or fight. It's a test.' 'A test?' 'He wants to offer you a job. Protection. Join his crew and you live. Refuse and...' Eddie glances at the photograph on your desk. 'You know what happens.' Chen doesn't want you dead. He wants you owned.",
+      "imagePrompt": "A detective pins a smaller man against a wall by his collar in a dimly lit office. The detective's face is intense, angry. The smaller man (Eddie) looks terrified, gold tooth catching the light, hands raised in surrender. Dynamic close-up two-shot, high contrast side lighting, aggressive composition, shallow depth of field, neo-noir, film grain.",
+      "characters": [
+        { "characterId": "detective", "mood": "furious", "action": "pinning Eddie against wall" },
+        { "characterId": "eddie", "mood": "terrified, confessing", "action": "pressed against wall", "dialogue": "Chen sent me. He wants to offer you a job. Join his crew and you live." }
+      ],
+      "validIntents": ["attack", "talk", "confront", "evade", "investigate"],
+      "transitions": [
+        { "targetSceneId": "chase_begins", "requiredIntents": ["evade", "advance"], "requiredMacroFuture": "chase", "weight": 0.3, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ending_betrayal", "requiredIntents": ["talk", "surrender"], "requiredMacroFuture": "betrayal", "weight": 0.25, "transitionStyle": "fade" },
+        { "targetSceneId": "rooftop_escape", "requiredIntents": ["evade", "attack"], "weight": 0.25, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ending_disaster", "requiredIntents": ["attack"], "requiredMacroFuture": "disaster", "weight": 0.2, "transitionStyle": "cut" }
+      ],
+      "ambientDescription": "Eddie's whimpering. Your knuckles white on his collar. Heavy breathing.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "betrayal": 0.4, "chase": 0.3 }
+    },
+
+    "vivian_breaks_in": {
+      "id": "vivian_breaks_in",
+      "location": "Detective's office",
+      "dramaticGoal": "Vivian forces her way in, raising urgency and introducing her plotline regardless of the detective's choice.",
+      "description": "A crash from the hallway. Your door flies open — someone kicked it. Vivian Lao stands in the doorway, one broken heel in her hand like a weapon, rage and fear fighting for control of her face. Behind her, the hallway is empty. She slams the door shut and throws the deadbolt. 'They killed my driver,' she says, chest heaving. 'Downstairs. Right now. They're coming up.' She looks at you. 'I don't care if you help me. I'm not dying in a hallway.'",
+      "imagePrompt": "A woman in a disheveled emerald dress kicks open a frosted glass door, broken heel in hand like a weapon, expression fierce and terrified. Behind her, an empty dimly lit hallway. Inside, a detective rises from his desk chair in surprise, hand going to his gun. The door swings violently, glass rattling. Dynamic action moment, motion blur on the door, dramatic lighting, neo-noir, film grain.",
+      "characters": [
+        { "characterId": "vivian", "mood": "fierce, terrified", "action": "kicking door open, broken heel as weapon", "dialogue": "They killed my driver. Downstairs. Right now. They're coming up." },
+        { "characterId": "detective", "mood": "startled", "action": "rising from chair" }
+      ],
+      "validIntents": ["help", "talk", "evade", "attack", "advance"],
+      "transitions": [
+        { "targetSceneId": "chase_begins", "requiredIntents": ["evade", "advance"], "requiredMacroFuture": "chase", "weight": 0.35, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "vivian_inside_ally", "requiredIntents": ["help", "talk"], "requiredMacroFuture": "ally", "weight": 0.35, "transitionStyle": "cut" },
+        { "targetSceneId": "ambush_hallway", "requiredIntents": ["attack"], "weight": 0.15, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ending_disaster", "requiredIntents": ["wait"], "requiredMacroFuture": "disaster", "weight": 0.15, "transitionStyle": "fade" }
+      ],
+      "ambientDescription": "Splintering wood. Her ragged breathing. Distant elevator arriving. Time running out.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "chase": 0.3, "ally": 0.3 }
+    },
+
+    "arm_up_office": {
+      "id": "arm_up_office",
+      "location": "Detective's office",
+      "dramaticGoal": "Preparation montage. The detective gears up. A quiet before the storm.",
+      "description": "If it's a fight they want, fine. You open the bottom drawer — the one with the false bottom. Second .38, box of shells, a switchblade, and the body armor you bought after the Garcia case. You load both guns. Strap on the vest. Slip the knife into your boot. In the mirror above the sink, you look at yourself. You look like a man about to do something stupid. The note said dawn. You have four hours. You can run, or you can go find Chen first. Hunters don't expect the deer to come looking for them.",
+      "imagePrompt": "A detective stands at his desk performing a preparation ritual. Two revolvers laid out, a box of ammunition, a switchblade, and a body armor vest on the desk. He loads a gun with practiced hands. A small mirror on the wall reflects his determined face. The drawer with a false bottom is open. Everything is bathed in warm desk lamp light against deep shadows. Methodical, ritualistic composition, neo-noir, film grain, detail-focused.",
+      "characters": [
+        { "characterId": "detective", "mood": "cold determination", "action": "loading weapons, preparing" }
+      ],
+      "validIntents": ["advance", "investigate", "evade", "talk"],
+      "transitions": [
+        { "targetSceneId": "chase_begins", "requiredIntents": ["advance"], "weight": 0.4, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "call_eddie", "requiredIntents": ["talk", "investigate"], "weight": 0.3, "transitionStyle": "dissolve" },
+        { "targetSceneId": "rooftop_escape", "requiredIntents": ["advance", "evade"], "weight": 0.3, "transitionStyle": "whip_pan" }
+      ],
+      "ambientDescription": "Click of the cylinder. Slide of bullets into chambers. The weight of the vest.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "chase": 0.4, "betrayal": 0.3 }
+    },
+
+    "window_escape": {
+      "id": "window_escape",
+      "location": "Fire escape, exterior",
+      "dramaticGoal": "An unexpected escape route that puts the detective on the back foot in Chinatown's streets.",
+      "description": "The window sticks, then gives. Cold rain hits your face. The fire escape is rusted but holds your weight. Below: the alley behind the noodle shop, steam pouring from kitchen vents, the smell of garlic and rain. You're two stories up. A black car idles at the alley entrance — Chen's men. They haven't seen you yet. Across the alley, a laundry line stretches to the next building. It's a terrible idea. It's also the only idea.",
+      "imagePrompt": "A man climbs out of a window onto a rusted fire escape in the rain at night. Below, a Chinatown alley with steam from kitchen vents, a black car idling with headlights on at the alley entrance. Across the alley, a laundry line stretches between buildings with clothes blowing in the wind. The man looks down, calculating. Rain streaks, neon reflections from above, vertigo-inducing high angle shot, neo-noir, film grain.",
+      "characters": [
+        { "characterId": "detective", "mood": "calculating", "action": "on fire escape, assessing options" }
+      ],
+      "validIntents": ["evade", "advance", "wait", "use_object"],
+      "transitions": [
+        { "targetSceneId": "alley_escape", "requiredIntents": ["evade", "advance"], "weight": 0.45, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "chase_begins", "requiredIntents": ["advance"], "weight": 0.35, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ending_disaster", "requiredIntents": ["wait"], "requiredMacroFuture": "disaster", "weight": 0.2, "transitionStyle": "fade" }
+      ],
+      "ambientDescription": "Rain on metal. The idle of a car engine. Wind whistling between buildings.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "chase": 0.5 }
+    },
+
+    "eddie_searched": {
+      "id": "eddie_searched",
+      "location": "Detective's office",
+      "dramaticGoal": "Searching Eddie reveals he's carrying more than he admitted.",
+      "description": "You pat Eddie down. He protests but doesn't resist — he knows better. In his left jacket pocket: a snub-nose .32 he forgot to mention. In his right: a folded piece of paper with an address — warehouse 17, the old fishery on the wharf. And taped to his chest, under his shirt: a wire. Eddie is recording everything. He goes pale when you rip it off. 'I can explain—' 'You have thirty seconds.'",
+      "imagePrompt": "Close-up of a detective's hands ripping a hidden wire microphone from under a nervous man's shirt. The wire and small transmitter are visible against the man's sweaty chest. His cheap brown suit is pulled open. The detective's face is visible over his shoulder, expression furious. Tight framing, dramatic side lighting, extreme tension, neo-noir, film grain, intimate violating angle.",
+      "characters": [
+        { "characterId": "detective", "mood": "betrayed", "action": "ripping wire from Eddie's chest" },
+        { "characterId": "eddie", "mood": "exposed, panicking", "action": "caught with the wire", "dialogue": "I can explain—" }
+      ],
+      "validIntents": ["confront", "attack", "talk", "investigate"],
+      "transitions": [
+        { "targetSceneId": "eddie_confronted", "requiredIntents": ["confront", "attack"], "weight": 0.4, "transitionStyle": "cut" },
+        { "targetSceneId": "chase_begins", "requiredIntents": ["evade"], "requiredMacroFuture": "chase", "weight": 0.3, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "ledger_examine", "requiredIntents": ["investigate"], "weight": 0.15, "transitionStyle": "zoom" },
+        { "targetSceneId": "ending_betrayal", "requiredIntents": ["talk"], "requiredMacroFuture": "betrayal", "weight": 0.15, "transitionStyle": "fade" }
+      ],
+      "ambientDescription": "The click of the wire being pulled. Eddie swallowing hard. Static from the dead transmitter.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "betrayal": 0.5, "mystery": 0.3 }
+    },
+
+    "vivian_lie_caught": {
+      "id": "vivian_lie_caught",
+      "location": "Detective's office",
+      "dramaticGoal": "The detective catches Vivian in a lie. Trust shatters. The path darkens.",
+      "description": "Something doesn't add up. 'You said your husband was killed six hours ago. But that dress you're wearing — it was in the window of the Jade Lily boutique on Main Street yesterday. I walked past it. Full price, no sale. If your husband just died, when did you go shopping?' Her face hardens. The frightened woman evaporates like steam. What's underneath is colder. Smarter. More dangerous. 'You're better than they said you'd be,' she says quietly.",
+      "imagePrompt": "A woman's face transforming from vulnerability to cold calculation in a detective's office. Her expression shifts, the mask dropping. The detective stands across from her, arms crossed, having caught the lie. Her posture straightens, becoming predatory. The lighting shifts cooler. Her eyes are now sharp, appraising. Split-lighting on her face — half warm, half cold. Transformation moment, neo-noir, psychological tension, film grain.",
+      "characters": [
+        { "characterId": "detective", "mood": "vindicated", "action": "standing, having caught the lie" },
+        { "characterId": "vivian", "mood": "mask dropping", "action": "expression shifting from vulnerable to cold", "dialogue": "You're better than they said you'd be." }
+      ],
+      "validIntents": ["confront", "talk", "attack", "evade", "investigate"],
+      "transitions": [
+        { "targetSceneId": "ending_betrayal", "requiredIntents": ["confront", "attack"], "requiredMacroFuture": "betrayal", "weight": 0.35, "transitionStyle": "cut" },
+        { "targetSceneId": "rooftop_escape", "requiredIntents": ["evade"], "requiredMacroFuture": "chase", "weight": 0.25, "transitionStyle": "whip_pan" },
+        { "targetSceneId": "vivian_inside_ally", "requiredIntents": ["talk", "help"], "requiredMacroFuture": "ally", "weight": 0.2, "transitionStyle": "dissolve" },
+        { "targetSceneId": "ending_romance", "requiredIntents": ["flirt"], "requiredMacroFuture": "romance", "weight": 0.2, "transitionStyle": "dissolve" }
+      ],
+      "ambientDescription": "The temperature dropping. Her perfume souring. The neon sign flickering.",
+      "isTerminal": false,
+      "macroFutureAffinity": { "betrayal": 0.5, "mystery": 0.3 }
+    }
+  }
+}
