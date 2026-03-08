@@ -78,6 +78,8 @@ export class GeminiLiveSession {
   private intentionalClose = false;
   private reconnecting = false;
   private lastSceneContext: SceneNode | null = null;
+  private _modelResponding = false;
+  private pendingMessages: string[] = [];
 
   constructor(sceneId: string = "street_impact") {
     this.currentSceneId = sceneId;
@@ -85,6 +87,10 @@ export class GeminiLiveSession {
 
   get isConnected(): boolean {
     return this.ws?.readyState === WebSocket.OPEN && this.setupDone;
+  }
+
+  get isModelResponding(): boolean {
+    return this._modelResponding;
   }
 
   get sceneId(): string {
@@ -144,8 +150,15 @@ export class GeminiLiveSession {
             }
 
             if (msg.serverContent.turnComplete) {
+              this._modelResponding = false;
               this.emit({ type: "turn_complete" });
               this.textBuffer = "";
+              if (this.pendingMessages.length > 0) {
+                const next = this.pendingMessages.shift()!;
+                setTimeout(() => {
+                  if (!this._modelResponding) this._doSendText(next);
+                }, 200);
+              }
             }
           }
         } catch {
@@ -169,6 +182,8 @@ export class GeminiLiveSession {
           setTimeout(() => {
             this.reconnecting = false;
             this.audioChunkCount = 0;
+            this._modelResponding = false;
+            this.pendingMessages = [];
             this.connect()
               .then(() => {
                 console.log("[live] Reconnected successfully");
@@ -243,6 +258,19 @@ export class GeminiLiveSession {
   sendText(text: string) {
     if (!this.ws || !this.setupDone) return;
 
+    if (this._modelResponding) {
+      this.pendingMessages.push(text);
+      console.log(`[live] Queued (${this.pendingMessages.length} pending): "${text.slice(0, 80)}..."`);
+      return;
+    }
+
+    this._doSendText(text);
+  }
+
+  private _doSendText(text: string) {
+    if (!this.ws || !this.setupDone) return;
+    this._modelResponding = true;
+
     console.log(`[live] → Gemini: "${text}"`);
     this.ws.send(JSON.stringify({
       clientContent: {
@@ -257,6 +285,7 @@ export class GeminiLiveSession {
     if (!this.ws || !this.setupDone) return;
 
     this.currentSceneId = scene.id;
+    this.pendingMessages = [];
 
     const presentChars = scene.characters
       .map((c) => {

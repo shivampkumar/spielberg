@@ -115,9 +115,12 @@ interface ConnectionState {
   classifying: boolean;
   timerStart: number | null;
   timerInterval: NodeJS.Timeout | null;
-  ambientTimers: NodeJS.Timeout[];
+  ambientQueue: Array<{ characterId: string; text: string }>;
   imagePollers: NodeJS.Timeout[];
   lastSceneId: string;
+  turnPhase: "ai" | "user";
+  aiTurnCount: number;
+  userTurnTimer: NodeJS.Timeout | null;
 }
 
 function sendSceneMetadata(ws: WebSocket, sceneId: string) {
@@ -156,9 +159,12 @@ wss.on("connection", (ws) => {
     classifying: false,
     timerStart: null,
     timerInterval: null,
-    ambientTimers: [],
+    ambientQueue: [],
     imagePollers: [],
     lastSceneId: "street_impact",
+    turnPhase: "ai",
+    aiTurnCount: 0,
+    userTurnTimer: null,
   };
   console.log("[ws] Client connected");
 
@@ -166,7 +172,7 @@ wss.on("connection", (ws) => {
     state.live?.disconnect();
     state.lyria?.close();
     if (state.timerInterval) clearInterval(state.timerInterval);
-    state.ambientTimers.forEach(clearTimeout);
+    if (state.userTurnTimer) clearTimeout(state.userTurnTimer);
     state.imagePollers.forEach(clearTimeout);
   }
 
@@ -181,30 +187,86 @@ wss.on("connection", (ws) => {
     }, 1000);
   }
 
-  function scheduleAmbientEvents(sceneId: string) {
-    state.ambientTimers.forEach(clearTimeout);
-    state.ambientTimers = [];
+  // ─── Ambient Event Queue (sequential, not timer-based) ───────────
 
+  function loadAmbientQueue(sceneId: string) {
     const events = getSceneAmbientEvents(sceneId);
-    for (const evt of events) {
-      const timer = setTimeout(() => {
-        if (!state.live?.isConnected) return;
-        if (state.lastSceneId !== sceneId) return;
-        const name = getCharacterName(evt.characterId);
-        state.live.sendText(`[${name} interjects unprompted: "${evt.text}" — voice this as ${evt.characterId}, one line only, then stop.]`);
-        console.log(`[ambient] ${evt.characterId}: "${evt.text}"`);
-      }, evt.delayMs);
-      state.ambientTimers.push(timer);
+    state.ambientQueue = events.map((evt) => ({
+      characterId: evt.characterId,
+      text: evt.text,
+    }));
+    console.log(`[ambient] Loaded ${state.ambientQueue.length} ambient events for ${sceneId}`);
+  }
+
+  // ─── Turn Management ─────────────────────────────────────────────
+
+  function handleGeminiTurnComplete() {
+    // Check if there's user speech to process (Gemini responded to user voice input)
+    const userText = state.userSpeechBuffer.trim();
+    state.userSpeechBuffer = "";
+
+    if (userText) {
+      console.log(`[turn] User said: "${userText.slice(0, 100)}"`);
+      state.turnsInScene++;
+      classifyAndTransition(userText);
+      return;
+    }
+
+    // AI-initiated turn (scene context or ambient event)
+    state.aiTurnCount++;
+    console.log(`[turn] AI turn #${state.aiTurnCount} complete (${state.ambientQueue.length} ambient remaining)`);
+
+    const MAX_AI_TURNS_BEFORE_USER = 3;
+    if (state.ambientQueue.length > 0 && state.aiTurnCount < MAX_AI_TURNS_BEFORE_USER) {
+      sendNextAmbient();
+    } else {
+      giveUserTurn();
     }
   }
 
+  function sendNextAmbient() {
+    if (state.ambientQueue.length === 0) return;
+    const next = state.ambientQueue.shift()!;
+    const name = getCharacterName(next.characterId);
+    send(ws, { type: "speaker_update", payload: { characterId: next.characterId } });
+    state.live?.sendText(`[${name} interjects: "${next.text}" — voice as ${next.characterId}, one line only, then stop.]`);
+    console.log(`[ambient] → ${next.characterId}: "${next.text}"`);
+  }
+
+  function giveUserTurn() {
+    state.turnPhase = "user";
+    send(ws, { type: "turn_complete", payload: {} });
+    send(ws, { type: "your_turn", payload: {} });
+    console.log("[turn] === USER'S TURN ===");
+
+    if (state.userTurnTimer) clearTimeout(state.userTurnTimer);
+    state.userTurnTimer = setTimeout(() => {
+      if (state.turnPhase !== "user") return;
+      console.log("[turn] User timeout (12s) — nudging story forward");
+      state.turnPhase = "ai";
+      state.aiTurnCount = 0;
+
+      if (state.ambientQueue.length > 0) {
+        sendNextAmbient();
+      } else {
+        state.live?.sendText("[The founder says nothing. One character reacts briefly — concern, impatience, or a quip. One line only, then stop.]");
+      }
+    }, 12000);
+  }
+
+  // ─── Classify & Transition ────────────────────────────────────────
+
   async function classifyAndTransition(userText: string) {
-    if (state.classifying || !userText.trim()) return;
+    if (state.classifying || !userText.trim()) {
+      giveUserTurn();
+      return;
+    }
     state.classifying = true;
 
     const scene = getScene(state.worldState.currentSceneId);
     if (!scene || scene.isTerminal) {
       state.classifying = false;
+      giveUserTurn();
       return;
     }
 
@@ -222,11 +284,11 @@ wss.on("connection", (ws) => {
         },
       });
 
-      // Gate: need at least 1 full turn in a scene before transitioning
       if (state.turnsInScene < 1) {
         console.log(`[story] Staying in scene (turn ${state.turnsInScene} < 1)`);
         state.worldState = updateWorldState(state.worldState, intent, state.worldState.currentSceneId);
         sendWorldStateUpdate();
+        giveUserTurn();
         state.classifying = false;
         return;
       }
@@ -239,11 +301,14 @@ wss.on("connection", (ws) => {
         handleSceneChange(nextSceneId);
       } else {
         state.worldState = updateWorldState(state.worldState, intent, state.worldState.currentSceneId);
+        // No scene change — Gemini already responded to user. Give user another turn.
+        giveUserTurn();
       }
 
       sendWorldStateUpdate();
     } catch (err) {
       console.error("[story] Classification failed:", err instanceof Error ? err.message : err);
+      giveUserTurn();
     } finally {
       state.classifying = false;
     }
@@ -261,11 +326,16 @@ wss.on("connection", (ws) => {
     });
   }
 
+  // ─── Scene Change ─────────────────────────────────────────────────
+
   function handleSceneChange(sceneId: string) {
     if (sceneId === state.lastSceneId) return;
     state.lastSceneId = sceneId;
     state.turnsInScene = 0;
     state.worldState.currentSceneId = sceneId;
+    state.turnPhase = "ai";
+    state.aiTurnCount = 0;
+    if (state.userTurnTimer) clearTimeout(state.userTurnTimer);
     console.log(`[ws] Scene changed to: ${sceneId}`);
 
     state.lyria?.updateScene(sceneId).catch((err) =>
@@ -276,11 +346,14 @@ wss.on("connection", (ws) => {
 
     const nextScene = getScene(sceneId);
     if (nextScene) {
+      const firstChar = nextScene.characters[0];
+      if (firstChar) {
+        send(ws, { type: "speaker_update", payload: { characterId: firstChar.characterId } });
+      }
       state.live?.sendSceneContext(nextScene);
-      scheduleAmbientEvents(sceneId);
+      loadAmbientQueue(sceneId);
     }
 
-    // Fall back to live generation if no pre-gen grid
     const { gridUrl } = getSceneAssetUrls(sceneId);
     if (!gridUrl) {
       requestSceneAssets(sceneId, 10);
@@ -298,6 +371,8 @@ wss.on("connection", (ws) => {
 
     precomputeBranches(state.worldState);
   }
+
+  // ─── WebSocket Message Handler ────────────────────────────────────
 
   ws.on("message", async (raw) => {
     try {
@@ -317,6 +392,14 @@ wss.on("connection", (ws) => {
 
             switch (event.type) {
               case "audio":
+                // If Gemini starts producing audio during user's turn,
+                // it means Gemini heard the user and is responding → switch to AI phase
+                if (state.turnPhase === "user") {
+                  console.log("[turn] Gemini responding to user → AI phase");
+                  state.turnPhase = "ai";
+                  state.aiTurnCount = 0;
+                  if (state.userTurnTimer) clearTimeout(state.userTurnTimer);
+                }
                 send(ws, { type: "audio_response", payload: { audio: event.audio! } });
                 break;
 
@@ -336,17 +419,9 @@ wss.on("connection", (ws) => {
                 }
                 break;
 
-              case "turn_complete": {
-                send(ws, { type: "turn_complete", payload: {} });
-
-                const userText = state.userSpeechBuffer.trim();
-                state.userSpeechBuffer = "";
-                if (userText) {
-                  state.turnsInScene++;
-                  classifyAndTransition(userText);
-                }
+              case "turn_complete":
+                handleGeminiTurnComplete();
                 break;
-              }
 
               case "setup_complete":
                 send(ws, { type: "live_ready", payload: {} });
@@ -377,7 +452,7 @@ wss.on("connection", (ws) => {
             }
 
             sendSceneMetadata(ws, "street_impact");
-            scheduleAmbientEvents("street_impact");
+            loadAmbientQueue("street_impact");
 
             send(ws, {
               type: "session_started",
@@ -388,7 +463,11 @@ wss.on("connection", (ws) => {
               },
             });
 
+            // Kick off the story — AI phase, Waymo speaks first
+            state.turnPhase = "ai";
+            state.aiTurnCount = 0;
             setTimeout(() => {
+              send(ws, { type: "speaker_update", payload: { characterId: "waymo_ai" } });
               live.sendText("BEGIN. The Waymo reacts to hitting the founder — one line. Then stop and wait for the founder to respond.");
             }, 500);
 
@@ -400,17 +479,30 @@ wss.on("connection", (ws) => {
         }
 
         case "audio_chunk": {
-          if (!state.live?.isConnected) {
-            console.warn("[ws] audio_chunk received but live session not connected — dropping");
+          if (state.turnPhase !== "user") {
+            // Not user's turn — silently drop audio
+            break;
           }
-          state.live?.sendAudio(msg.payload.audio);
+          if (!state.live?.isConnected) {
+            break;
+          }
+          state.live.sendAudio(msg.payload.audio);
           break;
         }
 
         case "user_action": {
+          if (state.turnPhase !== "user") {
+            console.log(`[ws] user_action ignored (turnPhase=${state.turnPhase})`);
+            break;
+          }
+          if (state.userTurnTimer) clearTimeout(state.userTurnTimer);
+          state.turnPhase = "ai";
+          state.aiTurnCount = 0;
+          console.log(`[turn] User typed: "${msg.payload.text}" → AI phase`);
+
           if (state.live?.isConnected) {
             state.live.sendText(msg.payload.text);
-            // Also run story engine on typed text
+            state.turnsInScene++;
             classifyAndTransition(msg.payload.text);
           } else {
             send(ws, { type: "error", payload: { message: "Live session not connected" } });
@@ -419,7 +511,7 @@ wss.on("connection", (ws) => {
         }
 
         case "log": {
-          const prefix = msg.payload.level === "error" ? "❌" : msg.payload.level === "warn" ? "⚠️" : "🌐";
+          const prefix = msg.payload.level === "error" ? "X" : msg.payload.level === "warn" ? "!" : ">";
           console.log(`${prefix} [browser] ${msg.payload.msg}`);
           break;
         }

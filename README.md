@@ -1,92 +1,129 @@
-# SF Survival 🌉
+# Spielberg 🎬
 
-A 2D interactive story game powered by AI. Survive San Francisco with $500, a laptop, and a dream.
+**An AI story engine that generates interactive narratives and rewrites them in real time based on user intent.**
+
+Not a single game — a platform. Drop in a story graph (JSON), and the engine handles intent classification, world state, branching logic, and cinematic asset generation. What the player says and does *actually changes the story*.
+
+Built for the YC Google Hackathon.
+
+---
+
+## The Problem
+
+Most "interactive stories" are glorified choose-your-own-adventures: fixed branches, scripted choices. The narrative doesn't *respond* — it just follows a flowchart.
+
+## What We Built
+
+**Spielberg** is an engine that:
+
+1. **Classifies user intent** — Voice or text → Gemini NLU → structured intent (attack, flirt, help, deceive, etc.) + tone + emotion + suggested narrative direction
+2. **Maintains world state** — Relationships (trust, tension, attraction), macro futures (6 story trajectories), threat level, emotional temperature, inventory
+3. **Resolves transitions** — Intent + world state → scored scene transitions. The story branches *probabilistically* based on what you've done, not just what you said last
+4. **Generates assets on demand** — Scene images (Gemini), character portraits, cutscenes (Veo), adaptive music (Lyria), character voices (ElevenLabs)
+
+**Stories are data.** A story graph is a JSON file: scenes, transitions, characters, valid intents. Swap the graph → completely different narrative. Same engine.
+
+---
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────┐
-│                   Browser                        │
-│  Vanilla HTML/JS/CSS (no framework)             │
-│  - Game UI (title, HUD, scenes, game over)      │
-│  - WebSocket client for real-time comms          │
-│  - Audio capture (mic) + playback (narrator)     │
-│  - Scene image display                           │
-└──────────────────┬──────────────────────────────┘
-                   │ WebSocket
-┌──────────────────▼──────────────────────────────┐
-│              FastAPI Backend (Python)             │
-│                                                  │
-│  main.py          → Server, WebSocket endpoint,  │
-│                     game tool registration        │
-│  gemini_live.py   → Gemini Live API wrapper      │
-│  game_state.py    → Game engine, checkpoints,    │
-│                     money/reputation/stress       │
-│  scene_generator.py → NanoBanana image gen       │
-└──────────────────┬──────────────────────────────┘
-                   │
-        ┌──────────┼──────────┬─────────────┐
-        ▼          ▼          ▼             ▼
-   Gemini Live  NanoBanana  Lyria RT    Gemini TTS
-   API          2 API       API         API
+┌─────────────────────────────────────────────────────────────────┐
+│                     React Frontend (Vite)                        │
+│  CinematicPlayer • HUD • Voice input • Asset playback           │
+└────────────────────────────┬────────────────────────────────────┘
+                             │ WebSocket
+┌────────────────────────────▼────────────────────────────────────┐
+│                  Node.js / Express Server                        │
+│                                                                  │
+│  story-engine.ts    → Story graph, transitions, world state      │
+│  intent-classifier  → Gemini NLU → ClassifiedIntent              │
+│  live-api.ts        → Gemini Live (narrator voice)               │
+│  asset-pipeline.ts  → Image/video gen queue, precompute branches  │
+│  lyria.ts           → Adaptive music streaming                   │
+└────────────────────────────┬────────────────────────────────────┘
+                             │
+        ┌────────────────────┼────────────────────┬─────────────────┐
+        ▼                    ▼                    ▼                 ▼
+   Gemini Live          Gemini 2.5           Lyria RT         ElevenLabs
+   (narrator)            (images)             (music)           (char voices)
 ```
 
-## Plugins / Google AI Services
+---
 
-### 🎙️ Voice — Gemini Live API + TTS (30 built-in voices)
-- **Gemini Live API** (`gemini-2.5-flash-preview-native-audio-dialog`) for real-time narrator voice via WebSocket
-- **Gemini TTS** (`gemini-2.5-flash-preview-tts`) for NPC character voices
-- **30 built-in voices** including:
-  - Puck, Charon, Kore, Fenrir, Aoede, Leda, Orus, Zephyr (Live API)
-  - Achernar, Achird, Algenib, Alnilam, Autonoe, Callirrhoe, Despina, Enceladus, Erinome, Gacrux, Iapetus, Laomedeia + more (TTS)
-- Each game character gets a unique voice (narrator = Charon, tech bro = Enceladus, YC partner = Autonoe, etc.)
+## Story Graphs
 
-### 🎨 Scene Generation — NanoBanana 2
-- Powered by Gemini 3.1 Flash Image
-- Generates pixel-art style scene illustrations per story beat
-- ~$0.04/image at 1K resolution, Flash-speed generation
+Stories live in `data/story-graphs/`. Each graph defines:
 
-### 🎵 Music — Lyria RealTime
-- Streams continuous 48kHz stereo music via WebSocket
-- Adaptive soundscapes that shift with game mood (tense → upbeat → dramatic)
-- Prompt mixing with adjustable weights for smooth transitions
-- Also supports ambient sound effects via creative prompting
+- **Scenes** — Location, dramatic goal, characters, valid intents, transitions
+- **Transitions** — Target scene, required intents, macro future affinity, condition flags
+- **Characters** — Personality, voice ID, appearance
+- **Macro futures** — 6 narrative trajectories (e.g. `pivot`, `viral`, `lawsuit`, `honest`, `failure`) that shift in weight as the player acts
 
-### 🧠 Story Engine — Gemini 2.5 Flash
-- Orchestrates the narrative via system prompt + tool calls
-- Manages 4 checkpoints: Arrival → Hustle → Demo Day → Finale
-- Tracks game state (money, reputation, stress)
-- SF-themed elements: Waymos, Pier 39, tech bros, YC, BART, $18 avocado toast
+**Included stories:**
 
-## Game Loop
+| Story | Genre | Hook |
+|-------|-------|------|
+| **Series A-ccident** | Dark tech comedy | Founder hit by a Waymo. 3 min before ambulance. Silicon Valley fever dream. |
+| **Noir Detective** | Neo-noir | Rain-soaked PI office. A woman at the door. "They're going to kill me tonight." |
 
-1. Player connects → Gemini narrates opening scene
-2. Player speaks (mic) or types choices
-3. Gemini calls `advance_scene` tool → updates game state
-4. NanoBanana generates scene image
-5. Lyria shifts background music to match mood
-6. NPCs speak with character-specific voices via TTS
-7. Stress ≥ 100 or money = 0 → game over
+Add a new story = add a new JSON file + world bible. The engine runs it.
+
+---
+
+## Intent → Narrative
+
+User says: *"I'm gonna make this go viral"*
+
+Engine classifies:
+- **Primary intent:** `advance` (pushing the scene forward)
+- **Tone:** calculating
+- **Emotion:** determined
+- **Suggested macro future:** `viral`
+- **Narrative response:** *"Every crisis is a pivot. Every pivot is content. The blood on my forehead is already trending."*
+
+World state updates: `macroFutureWeights.viral` ↑, relationships shift. Next scene transition scores `viral`-affinity branches higher. The story bends toward that ending.
+
+---
+
+## Tech Stack
+
+| Layer | Tech |
+|-------|------|
+| **Backend** | Node.js, Express, WebSockets, TypeScript |
+| **Frontend** | React, Vite |
+| **AI** | Gemini Live API, Gemini 2.5 (images + NLU), Lyria RealTime, ElevenLabs TTS |
+| **Video** | Veo 3 (cutscenes) |
+
+---
 
 ## Quick Start
 
 ```bash
 cp .env.example .env
-# Add your GOOGLE_API_KEY and NANOBANANA_API_KEY
+# Add GOOGLE_AI_API_KEY (or GEMINI_API_KEY) and ELEVENLABS_API_KEY
 
-pip install -r requirements.txt
-python main.py
+npm install
+npm run dev
 ```
 
-Open http://localhost:8000
+- Server: http://localhost:3001  
+- Web: http://localhost:5173  
 
-## Tech Stack
+**Optional:** Pre-generate scene assets for faster playback:
+```bash
+npm run pregenerate        # Images + video
+npm run pregenerate:images # Images only
+```
 
-- **Backend:** Python, FastAPI, WebSockets
-- **Frontend:** Vanilla HTML/JS/CSS (no framework, no build step)
-- **AI:** Gemini Live API, Gemini TTS, NanoBanana 2, Lyria RealTime
-- **Deploy:** Single `python main.py` command
+---
+
+## Why It Matters
+
+We're not building *a* story. We're building the **engine** that makes stories respond. User intent drives narrative change. Different stories, same pipeline. That's the hack.
+
+---
 
 ## Team
 
-Built for YC Google Hackathon by Sean, Swati, Alex, and Shivam.
+Sean, Swati, Alex, Shivam — YC Google Hackathon

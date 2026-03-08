@@ -49,7 +49,6 @@ export default function App() {
   const {
     connectionState,
     timerMs,
-    timerLabel,
     transcript,
     sceneMetadata,
     speakingCharacter,
@@ -57,7 +56,6 @@ export default function App() {
     isUserTurn,
     errorText,
     intentFeedback,
-    worldStateUpdate,
     connect,
     sendAudioChunk,
     sendText,
@@ -68,14 +66,16 @@ export default function App() {
   } = useEngine();
 
   const { playPcmChunk, ensureContext, waitForPlaybackEnd, getPlaybackInfo } = useAudioPlayback();
-  const { isMicOn, toggleMic } = useAudioStream(sendAudioChunk);
+  const { isMicOn, startMic } = useAudioStream(sendAudioChunk);
   const { initAudio, enqueueMusicChunk, stopMusic } = useSoundEngine();
 
+  // Wire audio playback
   useEffect(() => {
     setAudioHandler((base64) => playPcmChunk(base64));
     return () => setAudioHandler(null);
   }, [setAudioHandler, playPcmChunk]);
 
+  // Wire music
   useEffect(() => {
     setMusicHandler((base64, sampleRate, channels, sequence) =>
       enqueueMusicChunk(base64, sampleRate, channels, sequence),
@@ -86,27 +86,57 @@ export default function App() {
     };
   }, [setMusicHandler, enqueueMusicChunk, stopMusic]);
 
+  // Wire turn complete
   useEffect(() => {
     setTurnCompleteHandler(() => waitForPlaybackEnd());
     return () => setTurnCompleteHandler(null);
   }, [setTurnCompleteHandler, waitForPlaybackEnd]);
 
+  // Wire playback info
   useEffect(() => {
     setPlaybackInfoProvider(() => getPlaybackInfo());
     return () => setPlaybackInfoProvider(null);
   }, [setPlaybackInfoProvider, getPlaybackInfo]);
 
-  const handleStart = useCallback(() => {
-    ensureContext();
-    initAudio();
-    connect();
-  }, [ensureContext, initAudio, connect]);
-
+  // Auto-restart mic if it stops during a live session
+  // (permission already granted from initial handleStart gesture)
   useEffect(() => {
     if (connectionState === "live" && !isMicOn) {
-      toggleMic();
+      const timer = setTimeout(() => {
+        console.log("[mic] Auto-restarting (stopped during live session)");
+        startMic();
+      }, 800);
+      return () => clearTimeout(timer);
     }
-  }, [connectionState]);
+  }, [connectionState, isMicOn, startMic]);
+
+  // Start button: mic + connect in user gesture context
+  const handleStart = useCallback(async () => {
+    ensureContext();
+    initAudio();
+    await startMic();
+    connect();
+  }, [ensureContext, initAudio, startMic, connect]);
+
+  const handleTextSubmit = useCallback(
+    (e: React.FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      const input = e.currentTarget.querySelector("input") as HTMLInputElement;
+      if (input.value.trim()) {
+        sendText(input.value.trim());
+        input.value = "";
+      }
+    },
+    [sendText],
+  );
+
+  // Current speaker name for the dialogue box
+  const speakerName = speakingCharacter
+    ? CHAR_NAMES[speakingCharacter.characterId] || speakingCharacter.characterId.toUpperCase()
+    : null;
+
+  // Latest dialogue line
+  const currentLine = transcript.length > 0 ? transcript[transcript.length - 1] : "";
 
   // ─── Splash ─────────────────────────────────────────────────────
   if (connectionState === "disconnected") {
@@ -140,10 +170,10 @@ export default function App() {
     );
   }
 
-  // ─── Live ───────────────────────────────────────────────────────
+  // ─── Live: Visual Novel Layout ──────────────────────────────────
   return (
     <div className="immersive">
-      {/* Layer 1: Scene visuals (grid animation + cutscene video) */}
+      {/* Layer 0: Scene background */}
       <div className="scene-visual-layer">
         <CinematicPlayer
           gridUrl={sceneMetadata?.gridUrl || null}
@@ -153,73 +183,70 @@ export default function App() {
         />
       </div>
 
-      {/* Layer 2: Timer — elapsed time display */}
+      {/* HUD: Timer */}
       {timerMs !== null && (
         <div className="live-timer">
-          {timerLabel && <span className="live-timer-label">{timerLabel}</span>}
           <span className="live-timer-value">{formatTimer(timerMs)}</span>
         </div>
       )}
 
-      {/* Intent feedback overlay */}
+      {/* HUD: Intent feedback */}
       {intentFeedback && (
         <div className="intent-feedback" style={{ borderColor: MACRO_COLORS[intentFeedback.macroFuture] || "var(--accent)" }}>
           <span className="intent-feedback-action">{INTENT_LABELS[intentFeedback.intent] || intentFeedback.intent}</span>
-          <span className="intent-feedback-arrow">→</span>
+          <span className="intent-feedback-arrow">&rarr;</span>
           <span className="intent-feedback-future" style={{ color: MACRO_COLORS[intentFeedback.macroFuture] || "var(--accent)" }}>
             {intentFeedback.macroFuture.toUpperCase()}
           </span>
         </div>
       )}
 
-      {/* Layer 3: Turn indicator + Character portrait + subtitles */}
-      <div className="live-dialogue-area">
-        {/* Turn indicator */}
-        {isUserTurn && (
-          <div className="turn-indicator">
-            <div className="turn-indicator-pulse" />
-            <span className="turn-indicator-text">YOUR TURN — SPEAK</span>
-          </div>
-        )}
-
-        {/* Character portrait */}
-        {speakingCharacter && speakingCharacter.portraitUrl && (
-          <div className="char-portrait">
+      {/* Layer 1: Character portrait (large, centered) */}
+      <div className="vn-character-layer">
+        {speakingCharacter && speakingCharacter.portraitUrl && !isUserTurn && (
+          <div className="vn-character" key={speakingCharacter.characterId}>
             <img
               src={speakingCharacter.portraitUrl}
-              alt={CHAR_NAMES[speakingCharacter.characterId] || ""}
-              className="char-portrait-img"
+              alt={speakerName || ""}
+              className="vn-character-img"
             />
-            <span className="char-portrait-name">
-              {CHAR_NAMES[speakingCharacter.characterId] || speakingCharacter.characterId}
-            </span>
           </div>
         )}
-
-        {/* Subtitles */}
-        <div className="live-subtitles">
-          {transcript.slice(-3).map((line, i) => (
-            <p
-              key={i}
-              className={`subtitle-line ${i === transcript.slice(-3).length - 1 ? "subtitle-line--current" : "subtitle-line--faded"}`}
-            >
-              {line}
-            </p>
-          ))}
-        </div>
       </div>
 
-      {/* Layer 4: Controls */}
-      <div className="live-controls">
-        <button
-          className={`live-mic ${isMicOn ? "live-mic--on" : ""} ${isGeminiSpeaking ? "live-mic--listening" : ""} ${isUserTurn ? "live-mic--your-turn" : ""}`}
-          onClick={toggleMic}
-        >
-          <div className="mic-rings">
-            {isGeminiSpeaking && <div className="mic-ring mic-ring--1" />}
-            {isGeminiSpeaking && <div className="mic-ring mic-ring--2" />}
+      {/* Layer 2: Dialogue box */}
+      <div className="vn-dialogue-box">
+        {isUserTurn ? (
+          <div className="vn-dialogue-your-turn">
+            <div className="vn-dialogue-your-turn-pulse" />
+            <span className="vn-dialogue-your-turn-text">YOUR TURN &mdash; SPEAK OR TYPE</span>
           </div>
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        ) : (
+          <>
+            {speakerName && (
+              <div className="vn-dialogue-speaker">{speakerName}</div>
+            )}
+            <div className="vn-dialogue-text">{currentLine}</div>
+          </>
+        )}
+
+        {/* Previous lines (faded history) */}
+        {transcript.length > 1 && (
+          <div className="vn-dialogue-history">
+            {transcript.slice(-4, -1).map((line, i) => (
+              <p key={i} className="vn-dialogue-history-line">{line}</p>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Layer 3: Controls */}
+      <div className="vn-controls">
+        <button
+          className={`vn-mic ${isMicOn ? "vn-mic--on" : ""} ${isGeminiSpeaking ? "vn-mic--listening" : ""} ${isUserTurn ? "vn-mic--your-turn" : ""}`}
+          onClick={() => { if (!isMicOn) startMic(); }}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             {isMicOn ? (
               <>
                 <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
@@ -235,23 +262,10 @@ export default function App() {
               </>
             )}
           </svg>
-          <span className="mic-label">
-            {isMicOn ? (isGeminiSpeaking ? "Listening..." : isUserTurn ? "Speak now" : "Speak") : "Mic Off"}
-          </span>
         </button>
 
-        <form
-          className="live-text-input"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const input = e.currentTarget.querySelector("input") as HTMLInputElement;
-            if (input.value.trim()) {
-              sendText(input.value.trim());
-              input.value = "";
-            }
-          }}
-        >
-          <input type="text" placeholder="Or type here..." className="live-text-field" />
+        <form className="vn-text-input" onSubmit={handleTextSubmit}>
+          <input type="text" placeholder="Or type here..." className="vn-text-field" />
         </form>
       </div>
 

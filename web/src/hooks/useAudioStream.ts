@@ -37,6 +37,7 @@ export function useAudioStream(onAudioChunk: (base64Pcm: string) => void) {
   const processorRef = useRef<ScriptProcessorNode | null>(null);
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const onChunkRef = useRef(onAudioChunk);
+  const chunkCountRef = useRef(0);
 
   useEffect(() => {
     onChunkRef.current = onAudioChunk;
@@ -56,22 +57,34 @@ export function useAudioStream(onAudioChunk: (base64Pcm: string) => void) {
       const source = ctx.createMediaStreamSource(stream);
       sourceRef.current = source;
 
-      // 4096 samples at native rate, mono
       const processor = ctx.createScriptProcessor(4096, 1, 1);
       processorRef.current = processor;
+      chunkCountRef.current = 0;
 
       processor.onaudioprocess = (e) => {
         const inputData = e.inputBuffer.getChannelData(0);
         const downsampled = downsample(inputData, ctx.sampleRate, 16000);
         const int16 = float32ToInt16(downsampled);
-        const base64 = arrayBufferToBase64(int16.buffer);
+        const base64 = arrayBufferToBase64(int16.buffer as ArrayBuffer);
         onChunkRef.current(base64);
+        chunkCountRef.current++;
+        if (chunkCountRef.current <= 3 || chunkCountRef.current % 50 === 0) {
+          console.log(`[mic] chunk #${chunkCountRef.current}, size=${base64.length}`);
+        }
       };
 
       source.connect(processor);
-      processor.connect(ctx.destination);
+      // Connect through a silent gain node so ScriptProcessorNode fires
+      // without sending mic audio to speakers (prevents feedback)
+      const silentGain = ctx.createGain();
+      silentGain.gain.value = 0;
+      processor.connect(silentGain);
+      silentGain.connect(ctx.destination);
+
       setIsMicOn(true);
-    } catch {
+      console.log("[mic] Started, sampleRate:", ctx.sampleRate);
+    } catch (err) {
+      console.error("[mic] getUserMedia failed:", err);
       setHasPermission(false);
     }
   }, []);
@@ -86,6 +99,7 @@ export function useAudioStream(onAudioChunk: (base64Pcm: string) => void) {
     streamRef.current = null;
     audioContextRef.current = null;
     setIsMicOn(false);
+    console.log("[mic] Stopped");
   }, []);
 
   const toggleMic = useCallback(async () => {
@@ -146,7 +160,6 @@ export function useAudioPlayback() {
     nextTimeRef.current = startTime + audioBuffer.duration;
   }, [ensureContext]);
 
-  /** Returns a promise that resolves when all queued audio has finished playing. */
   const waitForPlaybackEnd = useCallback((): Promise<void> => {
     const ctx = ctxRef.current;
     if (!ctx) return Promise.resolve();
@@ -167,5 +180,16 @@ export function useAudioPlayback() {
     nextTimeRef.current = 0;
   }, []);
 
-  return { playPcmChunk, ensureContext, waitForPlaybackEnd, getPlaybackInfo, resetPlaybackTimeline };
+  // Kill all scheduled audio instantly by closing and recreating the context
+  const flushPlayback = useCallback(() => {
+    const ctx = ctxRef.current;
+    if (!ctx) return;
+    ctx.close().catch(() => {});
+    ctxRef.current = null;
+    gainRef.current = null;
+    nextTimeRef.current = 0;
+    ensureContext();
+  }, [ensureContext]);
+
+  return { playPcmChunk, ensureContext, waitForPlaybackEnd, getPlaybackInfo, resetPlaybackTimeline, flushPlayback };
 }

@@ -18,7 +18,6 @@ export interface SpeakingCharacter {
 
 type ConnectionState = "disconnected" | "connecting" | "connected" | "live";
 
-// Only look at the first 60 characters — speaker announcements come at the start
 const CHARACTER_PATTERNS: Record<string, RegExp> = {
   waymo_ai:  /^(the\s+)?waymo(\s+ai)?(\s+(speaks?|says?|:))?/i,
   tiktoker:  /^zara(\s+(speaks?|says?|shouts?|:))?/i,
@@ -60,6 +59,7 @@ export function useEngine() {
   const [worldStateUpdate, setWorldStateUpdate] = useState<WorldStateUpdate | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
+  const sceneMetadataRef = useRef<SceneMetadata | null>(null);
   const onAudioRef = useRef<((base64: string) => void) | null>(null);
   const onMusicChunkRef = useRef<((base64: string, sampleRate: number, channels: number, sequence: number) => void) | null>(null);
   const onTurnCompleteRef = useRef<(() => Promise<void>) | null>(null);
@@ -119,19 +119,16 @@ export function useEngine() {
 
       const info = playbackInfoProviderRef.current?.();
       if (!info || info.scheduledUntil === 0) {
-        // No audio context / no audio playing — flush immediately
         flushTranscriptQueue();
         return;
       }
 
       const audioLead = info.scheduledUntil - info.currentTime;
       if (audioLead < 0.3 || queue.length === 0) {
-        // Audio almost caught up — release all
         flushTranscriptQueue();
         return;
       }
 
-      // Release one chunk
       const chunk = queue.shift()!;
       renderTranscriptChunk(chunk.text);
     }, 150);
@@ -146,7 +143,6 @@ export function useEngine() {
     const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
     wsRef.current = ws;
 
-    // Forward console.log/warn/error to server terminal
     const fwd = (level: "log" | "warn" | "error") => {
       const orig = console[level].bind(console);
       console[level] = (...args: unknown[]) => {
@@ -211,16 +207,10 @@ export function useEngine() {
 
           console.log(`[ai] ${clean}`);
 
-          // Detect speaker from raw text before stripping
-          const speaker = detectSpeaker(clean);
-
           // Strip model-emitted voice markers and speaker labels from subtitle display
           clean = clean
-            // [AUDIO PROFILE: X] tags the model sometimes emits
             .replace(/\[AUDIO PROFILE:[^\]]*\]/gi, "")
-            // **BOLD_NAME:** or *NAME:* markdown speaker labels
             .replace(/^\*{1,2}[\w\s]+\*{1,2}\s*:/g, "")
-            // Plain "Name:" speaker prefixes at start of line
             .replace(/^(the\s+)?waymo(\s+ai)?(\s+speaks)?[:\s]*/i, "")
             .replace(/^zara[:\s]*/i, "")
             .replace(/^marcus[:\s]*/i, "")
@@ -228,7 +218,6 @@ export function useEngine() {
             .replace(/^(the\s+)?tiktoker[:\s]*/i, "")
             .replace(/^narrator[:\s]*/i, "")
             .replace(/^(across the street[:\s]*|from the phone[:\s]*|from the car[:\s]*)/i, "")
-            // Strip any remaining leading asterisks/markdown
             .replace(/^\*+/, "")
             .trim();
 
@@ -236,7 +225,6 @@ export function useEngine() {
             const info = playbackInfoProviderRef.current?.();
             const hasAudio = info && info.scheduledUntil > 0;
             if (!hasAudio) {
-              // No audio playing — render immediately (text-only fallback)
               renderTranscriptChunk(clean);
             } else {
               transcriptQueueRef.current.push({ text: clean, arrivedAt: Date.now() });
@@ -247,16 +235,12 @@ export function useEngine() {
         }
 
         case "turn_complete": {
-          // Wait for queued audio to finish playing before signaling user's turn
           const onComplete = async () => {
             if (onTurnCompleteRef.current) {
               await onTurnCompleteRef.current();
             }
-            // Flush any remaining buffered transcript chunks
             flushTranscriptQueue();
             setIsGeminiSpeaking(false);
-            setIsUserTurn(true);
-            // Start a fresh subtitle line after each AI turn
             setTranscript((prev) => {
               const last = prev[prev.length - 1];
               if (!last || last.startsWith("▸")) return prev;
@@ -267,8 +251,13 @@ export function useEngine() {
           break;
         }
 
+        case "your_turn":
+          setIsUserTurn(true);
+          break;
+
         case "scene_metadata":
           console.log(`[engine] scene_metadata:`, msg.payload.sceneId, `grid=${msg.payload.gridUrl}`, `cutscene=${msg.payload.cutsceneUrl}`, `portraits=${Object.keys(msg.payload.portraitUrls).length}`);
+          sceneMetadataRef.current = msg.payload;
           setSceneMetadata(msg.payload);
           break;
 
@@ -292,6 +281,15 @@ export function useEngine() {
           setTimeout(() => setIntentFeedback(null), 3000);
           break;
 
+        case "speaker_update": {
+          const charId: string = msg.payload.characterId;
+          const portraitUrl = sceneMetadataRef.current?.portraitUrls[charId] || null;
+          setSpeakingCharacter({ characterId: charId, portraitUrl });
+          if (speakerTimeoutRef.current) clearTimeout(speakerTimeoutRef.current);
+          speakerTimeoutRef.current = setTimeout(() => setSpeakingCharacter(null), 6000);
+          break;
+        }
+
         case "world_state_update":
           setWorldStateUpdate(msg.payload);
           break;
@@ -314,9 +312,7 @@ export function useEngine() {
         reconnectTimerRef.current = setTimeout(() => connect(), delay);
       }
     };
-    ws.onerror = () => {
-      // onclose will fire after onerror, reconnect is handled there
-    };
+    ws.onerror = () => {};
   }, []);
 
   const disconnect = useCallback(() => {
@@ -332,9 +328,11 @@ export function useEngine() {
 
   const sendText = useCallback((text: string) => {
     if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
+    if (!isUserTurn) return;
+    setIsUserTurn(false);
     setTranscript((prev) => [...prev.slice(-8), "▸ " + text]);
     wsRef.current.send(JSON.stringify({ type: "user_action", payload: { text } }));
-  }, []);
+  }, [isUserTurn]);
 
   const setAudioHandler = useCallback((handler: ((base64: string) => void) | null) => {
     onAudioRef.current = handler;
@@ -354,8 +352,6 @@ export function useEngine() {
   const setPlaybackInfoProvider = useCallback((provider: (() => { currentTime: number; scheduledUntil: number }) | null) => {
     playbackInfoProviderRef.current = provider;
   }, []);
-
-  // isGeminiSpeaking is cleared by turn_complete, not a timer
 
   useEffect(() => {
     const interval = setInterval(() => {

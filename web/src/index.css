@@ -49,7 +49,7 @@ body {
   align-items: center;
 }
 
-/* ─── Scene Visual Layer (CinematicPlayer wrapper) ─────────────── */
+/* ─── Scene Visual Layer ───────────────────────────────────────── */
 
 .scene-visual-layer {
   position: absolute;
@@ -57,134 +57,63 @@ body {
   z-index: 0;
 }
 
-/* ─── Cinema Player ────────────────────────────────────────────── */
+/* ─── VN Scene (background renderer) ──────────────────────────── */
 
-.cinema-player {
+.vn-scene {
   position: absolute;
   inset: 0;
   overflow: hidden;
   background: var(--bg);
 }
 
-.cinema-frame {
+.vn-bg {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.cinema-frame img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: contrast(1.1) saturate(1.15);
+  filter: blur(8px) brightness(0.55) saturate(1.3);
+  transform: scale(1.08);
 }
 
-.cinema-frame--current {
-  z-index: 2;
-  animation: frameReveal 0.6s ease forwards;
+.vn-bg--active {
+  z-index: 1;
+  animation: vnBgFadeIn 0.8s ease forwards;
 }
 
-.cinema-frame--placeholder {
-  z-index: 2;
-  background: radial-gradient(ellipse at center, #0d1117 0%, #000 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.vn-bg--out {
+  z-index: 0;
+  animation: vnBgFadeOut 0.9s ease forwards;
 }
 
-.cinema-placeholder-inner {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
+@keyframes vnBgFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-.cinema-placeholder-scanlines {
-  position: absolute;
-  inset: -200px;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(255,255,255,0.015) 2px,
-    rgba(255,255,255,0.015) 4px
-  );
-  pointer-events: none;
+@keyframes vnBgFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
-.cinema-placeholder-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: 'Courier New', monospace;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: rgba(255,255,255,0.5);
-  text-transform: uppercase;
-}
+/* ─── VN Cutscene ──────────────────────────────────────────────── */
 
-.cinema-placeholder-icon {
-  color: var(--accent);
-  animation: placeholderSpin 2s linear infinite;
-  display: inline-block;
-  font-size: 16px;
-}
-
-.cinema-placeholder-dots span {
-  animation: placeholderDot 1.2s infinite;
-  opacity: 0;
-  color: var(--accent);
-}
-.cinema-placeholder-dots span:nth-child(2) { animation-delay: 0.4s; }
-.cinema-placeholder-dots span:nth-child(3) { animation-delay: 0.8s; }
-
-.cinema-placeholder-location {
-  font-family: 'Courier New', monospace;
-  font-size: 11px;
-  letter-spacing: 0.15em;
-  color: rgba(255,255,255,0.2);
-  text-transform: uppercase;
-}
-
-@keyframes placeholderSpin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes placeholderDot {
-  0%, 100% { opacity: 0; }
-  50% { opacity: 1; }
-}
-
-.cinema-loading-pulse {
-  width: 60px;
-  height: 2px;
-  background: var(--accent);
-  animation: pulse 2s ease infinite;
-}
-
-/* ─── Cutscene Video ───────────────────────────────────────────── */
-
-.cinema-cutscene {
+.vn-cutscene {
   position: absolute;
   inset: 0;
   z-index: 5;
   background: black;
 }
 
-.cinema-cutscene-video {
+.vn-cutscene-video {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-/* ─── Location Card ────────────────────────────────────────────── */
+/* ─── VN Location Card ─────────────────────────────────────────── */
 
-.cinema-location-card {
+.vn-location-card {
   position: absolute;
   inset: 0;
   z-index: 4;
@@ -195,7 +124,7 @@ body {
   animation: locationFade 2.5s ease forwards;
 }
 
-.cinema-location-text {
+.vn-location-text {
   font-family: var(--font);
   font-size: clamp(0.7rem, 1.5vw, 0.9rem);
   font-weight: 500;
@@ -214,31 +143,246 @@ body {
   100% { opacity: 0; }
 }
 
-/* ─── Overlays (vignette, grain) ───────────────────────────────── */
+/* ─── VN Placeholder ───────────────────────────────────────────── */
 
-.cinema-vignette {
+.vn-placeholder {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, #0d1117, #000);
+}
+
+.vn-placeholder-text {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.25);
+  text-transform: uppercase;
+  animation: pulse 2s ease infinite;
+}
+
+/* ─── VN Vignette ──────────────────────────────────────────────── */
+
+.vn-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
   pointer-events: none;
   background: radial-gradient(
     ellipse at center,
-    transparent 40%,
-    rgba(5, 5, 8, 0.65) 100%
+    transparent 30%,
+    rgba(5, 5, 8, 0.7) 100%
   );
 }
 
-.cinema-grain {
+/* ─── VN Character Layer ───────────────────────────────────────── */
+
+.vn-character-layer {
   position: absolute;
-  inset: -50%;
-  width: 200%;
-  height: 200%;
-  z-index: 3;
+  bottom: 230px;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
   pointer-events: none;
-  opacity: 0.03;
-  background-image: radial-gradient(circle, #fff 1px, transparent 1px);
-  background-size: 4px 4px;
-  animation: grainDrift 8s linear infinite;
+}
+
+.vn-character {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: vnCharIn 0.35s ease;
+}
+
+.vn-character-img {
+  width: 260px;
+  height: 260px;
+  border-radius: 20px;
+  object-fit: cover;
+  border: 2px solid rgba(0, 191, 165, 0.35);
+  box-shadow:
+    0 8px 40px rgba(0, 0, 0, 0.6),
+    0 0 60px rgba(0, 191, 165, 0.08);
+  filter: contrast(1.08) saturate(1.1);
+}
+
+@keyframes vnCharIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ─── VN Dialogue Box (Speech Bubble) ─────────────────────────── */
+
+.vn-dialogue-box {
+  position: relative;
+  z-index: 15;
+  margin: 0 5% 0;
+  padding: 1rem 1.5rem 0.8rem;
+  min-height: 100px;
+  background: rgba(10, 12, 20, 0.88);
+  border: 1.5px solid rgba(0, 191, 165, 0.25);
+  border-radius: 16px;
+  backdrop-filter: blur(12px);
+  box-shadow:
+    0 4px 30px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.vn-dialogue-speaker {
+  display: inline-block;
+  font-family: var(--font);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bg);
+  background: var(--accent);
+  padding: 2px 10px;
+  border-radius: 6px;
+  margin-bottom: 0.5rem;
+}
+
+.vn-dialogue-text {
+  font-family: var(--font);
+  font-size: clamp(1rem, 2.2vw, 1.15rem);
+  line-height: 1.7;
+  color: var(--text);
+  min-height: 1.65em;
+}
+
+.vn-dialogue-history {
+  margin-top: 0.5rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.vn-dialogue-history-line {
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: rgba(232, 232, 236, 0.22);
+  margin-bottom: 0.15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ─── VN "Your Turn" Prompt ────────────────────────────────────── */
+
+.vn-dialogue-your-turn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0.5rem 0;
+}
+
+.vn-dialogue-your-turn-pulse {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: turnPulse 1s ease-in-out infinite;
+}
+
+.vn-dialogue-your-turn-text {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+@keyframes turnPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.3; transform: scale(0.7); }
+}
+
+/* ─── VN Controls ──────────────────────────────────────────────── */
+
+.vn-controls {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  padding: 0.6rem 6% 1.4rem;
+  background: transparent;
+}
+
+.vn-mic {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.vn-mic--on {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(0, 191, 165, 0.08);
+}
+
+.vn-mic--on.vn-mic--listening {
+  border-color: var(--warm);
+  animation: micGlow 2s ease infinite;
+}
+
+.vn-mic--your-turn {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 16px rgba(0, 191, 165, 0.4);
+  animation: micYourTurn 1.5s ease-in-out infinite !important;
+}
+
+@keyframes micYourTurn {
+  0%, 100% { box-shadow: 0 0 16px rgba(0, 191, 165, 0.3); }
+  50% { box-shadow: 0 0 28px rgba(0, 191, 165, 0.6); }
+}
+
+@keyframes micGlow {
+  0%, 100% { box-shadow: 0 0 12px rgba(0, 191, 165, 0.1); }
+  50% { box-shadow: 0 0 24px rgba(255, 171, 64, 0.2); }
+}
+
+/* ─── VN Text Input ────────────────────────────────────────────── */
+
+.vn-text-input {
+  flex: 1;
+  max-width: 400px;
+}
+
+.vn-text-field {
+  width: 100%;
+  font-family: var(--font);
+  font-size: 0.85rem;
+  padding: 0.6rem 1rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 100px;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.vn-text-field:focus {
+  border-color: rgba(0, 191, 165, 0.25);
+}
+
+.vn-text-field::placeholder {
+  color: rgba(255, 255, 255, 0.12);
 }
 
 /* ─── Splash Screen ────────────────────────────────────────────── */
@@ -339,292 +483,29 @@ body {
 
 .live-timer {
   position: fixed;
-  top: 1.5rem;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 1.2rem;
+  right: 1.5rem;
   z-index: 50;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 1.2rem;
-  background: rgba(5, 5, 8, 0.75);
+  padding: 0.4rem 1rem;
+  background: rgba(5, 5, 8, 0.7);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(0, 191, 165, 0.2);
+  border: 1px solid rgba(0, 191, 165, 0.15);
   border-radius: 100px;
-}
-
-.live-timer-label {
-  font-size: 0.55rem;
-  font-weight: 500;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--text-dim);
 }
 
 .live-timer-value {
   font-family: var(--font-mono);
-  font-size: 1.3rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   color: var(--accent);
-}
-
-.live-timer--urgent {
-  border-color: rgba(255, 23, 68, 0.4);
-}
-
-.live-timer--urgent .live-timer-value {
-  color: var(--danger);
-  animation: timerBlink 0.5s step-end infinite;
-}
-
-@keyframes timerBlink {
-  50% { opacity: 0.3; }
-}
-
-/* ─── Dialogue Area (portrait + subtitles) ─────────────────────── */
-
-.live-dialogue-area {
-  position: relative;
-  z-index: 10;
-  display: flex;
-  align-items: flex-end;
-  gap: 1rem;
-  padding: 0 5% 0.5rem;
-  max-width: 1000px;
-  margin: 0 auto;
-  width: 100%;
-}
-
-/* ─── Turn Indicator ───────────────────────────────────────────── */
-
-.turn-indicator {
-  position: absolute;
-  top: -48px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 20px;
-  background: rgba(0, 0, 0, 0.7);
-  border: 1px solid var(--accent);
-  border-radius: 24px;
-  animation: turnFadeIn 0.4s ease;
-  backdrop-filter: blur(8px);
-}
-
-.turn-indicator-pulse {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: turnPulse 1s ease-in-out infinite;
-}
-
-.turn-indicator-text {
-  font-family: 'Courier New', monospace;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  color: var(--accent);
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-@keyframes turnFadeIn {
-  from { opacity: 0; transform: translateX(-50%) translateY(8px); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0); }
-}
-
-@keyframes turnPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.7); }
-}
-
-/* ─── Character Portrait ───────────────────────────────────────── */
-
-.char-portrait {
-  flex-shrink: 0;
-  width: 80px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-  animation: portraitSlideIn 0.3s ease;
-}
-
-.char-portrait-img {
-  width: 72px;
-  height: 72px;
-  border-radius: 12px;
-  object-fit: cover;
-  border: 2px solid rgba(0, 191, 165, 0.3);
-  filter: contrast(1.1) saturate(1.15);
-}
-
-.char-portrait-name {
-  font-size: 0.5rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: var(--accent);
-  text-transform: uppercase;
-}
-
-@keyframes portraitSlideIn {
-  from { opacity: 0; transform: translateY(8px) scale(0.9); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-/* ─── Subtitles ────────────────────────────────────────────────── */
-
-.live-subtitles {
-  flex: 1;
-  min-width: 0;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border-radius: 8px;
-  padding: 0.5rem 0.75rem;
-}
-
-.subtitle-line {
-  font-size: clamp(0.85rem, 1.8vw, 1.1rem);
-  line-height: 1.7;
-  margin-bottom: 0.25rem;
-  transition: opacity 0.3s ease;
-}
-
-.subtitle-line--current {
-  color: var(--text);
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
-}
-
-.subtitle-line--faded {
-  color: rgba(232, 232, 236, 0.2);
-}
-
-/* ─── Controls ─────────────────────────────────────────────────── */
-
-.live-controls {
-  position: relative;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  padding: 0.75rem 5% 1.5rem;
-}
-
-.live-mic {
-  position: relative;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-dim);
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.15rem;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-}
-
-.live-mic--on {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: rgba(0, 191, 165, 0.08);
-}
-
-.live-mic--on.live-mic--listening {
-  border-color: var(--warm);
-  animation: micGlow 2s ease infinite;
-}
-
-.live-mic--your-turn {
-  border-color: var(--accent) !important;
-  box-shadow: 0 0 20px rgba(0, 191, 165, 0.4), 0 0 40px rgba(0, 191, 165, 0.15);
-  animation: micYourTurn 1.5s ease-in-out infinite !important;
-}
-
-@keyframes micYourTurn {
-  0%, 100% { box-shadow: 0 0 20px rgba(0, 191, 165, 0.4); }
-  50% { box-shadow: 0 0 30px rgba(0, 191, 165, 0.6), 0 0 60px rgba(0, 191, 165, 0.2); }
-}
-
-.mic-label {
-  font-size: 0.45rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.mic-rings {
-  position: absolute;
-  inset: -12px;
-  pointer-events: none;
-}
-
-.mic-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1px solid var(--warm);
-  opacity: 0;
-  animation: ringPulse 2s ease infinite;
-}
-
-.mic-ring--2 {
-  animation-delay: 0.5s;
-}
-
-@keyframes ringPulse {
-  0% { transform: scale(0.8); opacity: 0.5; }
-  100% { transform: scale(1.4); opacity: 0; }
-}
-
-@keyframes micGlow {
-  0%, 100% { box-shadow: 0 0 15px rgba(0, 191, 165, 0.12); }
-  50% { box-shadow: 0 0 30px rgba(255, 171, 64, 0.2); }
-}
-
-/* ─── Text Input (fallback) ────────────────────────────────────── */
-
-.live-text-input {
-  flex: 1;
-  max-width: 400px;
-}
-
-.live-text-field {
-  width: 100%;
-  font-family: var(--font);
-  font-size: 0.85rem;
-  padding: 0.65rem 1rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 100px;
-  color: var(--text);
-  outline: none;
-  transition: border-color 0.2s ease;
-}
-
-.live-text-field:focus {
-  border-color: rgba(0, 191, 165, 0.25);
-}
-
-.live-text-field::placeholder {
-  color: rgba(255, 255, 255, 0.12);
 }
 
 /* ─── Intent Feedback ──────────────────────────────────────────── */
 
 .intent-feedback {
   position: fixed;
-  top: 4.5rem;
+  top: 1.2rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 45;
@@ -668,17 +549,6 @@ body {
   100% { opacity: 0; }
 }
 
-/* ─── Ken Burns on held frame ──────────────────────────────────── */
-
-.cinema-frame--held img {
-  animation: kenBurns 20s ease-in-out infinite alternate;
-}
-
-@keyframes kenBurns {
-  0% { transform: scale(1); }
-  100% { transform: scale(1.06); }
-}
-
 /* ─── Error ────────────────────────────────────────────────────── */
 
 .live-error {
@@ -703,16 +573,6 @@ body {
   to { opacity: 1; }
 }
 
-@keyframes frameReveal {
-  from { opacity: 0; transform: scale(1.03); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes grainDrift {
-  0% { transform: translate(0, 0); }
-  100% { transform: translate(4px, 4px); }
-}
-
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.4; }
@@ -721,26 +581,28 @@ body {
 /* ─── Responsive ───────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
-  .live-dialogue-area {
-    padding: 0 3% 0.3rem;
+  .vn-character-layer {
+    bottom: 180px;
   }
 
-  .char-portrait {
-    width: 60px;
+  .vn-character-img {
+    width: 180px;
+    height: 180px;
+    border-radius: 14px;
   }
 
-  .char-portrait-img {
-    width: 56px;
-    height: 56px;
+  .vn-dialogue-box {
+    min-height: 110px;
+    padding: 0.8rem 4% 0.4rem;
   }
 
-  .live-controls {
-    padding: 0.5rem 3% 1rem;
+  .vn-controls {
+    padding: 0.4rem 4% 0.8rem;
   }
 
-  .live-mic {
-    width: 56px;
-    height: 56px;
+  .vn-mic {
+    width: 42px;
+    height: 42px;
   }
 
   .splash-title {
