@@ -102,6 +102,9 @@ interface ConnectionState {
   timerInterval: NodeJS.Timeout | null;
   imagePollers: NodeJS.Timeout[];
   lastSceneId: string;
+  autoContinueTimer: NodeJS.Timeout | null;
+  userSpokeRecently: boolean;
+  audioChunkCount: number;
 }
 
 function sendSceneMetadata(ws: WebSocket, sceneId: string) {
@@ -136,13 +139,33 @@ wss.on("connection", (ws) => {
     timerInterval: null,
     imagePollers: [],
     lastSceneId: "street_impact",
+    autoContinueTimer: null,
+    userSpokeRecently: false,
+    audioChunkCount: 0,
   };
   console.log("[ws] Client connected");
 
   function cleanup() {
     state.live?.disconnect();
     if (state.timerInterval) clearInterval(state.timerInterval);
+    if (state.autoContinueTimer) clearTimeout(state.autoContinueTimer);
     state.imagePollers.forEach(clearTimeout);
+  }
+
+  function cancelAutoContinue() {
+    if (state.autoContinueTimer) {
+      clearTimeout(state.autoContinueTimer);
+      state.autoContinueTimer = null;
+    }
+  }
+
+  function scheduleAutoContinue() {
+    cancelAutoContinue();
+    state.autoContinueTimer = setTimeout(() => {
+      if (!state.live?.isConnected || ws.readyState !== WebSocket.OPEN) return;
+      console.log("[ws] Auto-continuing story...");
+      state.live.sendText("Continue the story. Keep narrating and having characters interact. Don't wait for the founder to speak.");
+    }, 5000);
   }
 
   function startTimer() {
@@ -207,6 +230,7 @@ wss.on("connection", (ws) => {
             switch (event.type) {
               case "audio":
                 if (event.audio) {
+                  cancelAutoContinue();
                   send(ws, { type: "audio_response", payload: { audio: event.audio } });
                 }
                 break;
@@ -220,6 +244,10 @@ wss.on("connection", (ws) => {
                     handleSceneChange(sceneMatch[1]);
                   }
                 }
+                break;
+
+              case "interrupted":
+                send(ws, { type: "interrupted", payload: {} });
                 break;
 
               case "turn_complete":
@@ -253,7 +281,7 @@ wss.on("connection", (ws) => {
             });
 
             setTimeout(() => {
-              live.sendText("BEGIN. One sentence of narration — the car just hit him. Then the Waymo says one line. Then stop and wait.");
+              live.sendText("BEGIN. Set the scene — the car just hit the founder. Narrate what happened, then let the characters react. Keep the story flowing naturally. When you hear the founder speak, STOP and react to what they said before continuing.");
             }, 500);
 
           } catch (err) {
@@ -264,11 +292,17 @@ wss.on("connection", (ws) => {
         }
 
         case "audio_chunk": {
+          if (!state.audioChunkCount) state.audioChunkCount = 0;
+          state.audioChunkCount++;
+          if (state.audioChunkCount === 1) console.log("[ws] First audio chunk from client mic");
+          if (state.audioChunkCount % 100 === 0) console.log(`[ws] Audio chunks received: ${state.audioChunkCount}`);
           state.live?.sendAudio(msg.payload.audio);
           break;
         }
 
         case "user_action": {
+          if (state.autoContinueTimer) clearTimeout(state.autoContinueTimer);
+          state.userSpokeRecently = true;
           if (state.live?.isConnected) {
             state.live.sendText(msg.payload.text);
           } else {
@@ -300,69 +334,6 @@ wss.on("connection", (ws) => {
   });
 });
 
-
-// ─── Voice All Dialogue ─────────────────────────────────────────────
-
-async function voiceAllDialogue(
-  ws: WebSocket,
-  characters: Array<{ characterId: string; dialogue?: string; mood: string; action: string }>,
-  sceneId: string,
-  narration: string,
-) {
-  if (!config.elevenLabsApiKey) return;
-
-  const jobs: Array<{ characterId: string; text: string; voiceId: string }> = [];
-
-  // Queue narration first
-  const narratorVoiceId = config.voice.characterVoices.narrator;
-  if (narration && narratorVoiceId) {
-    jobs.push({ characterId: "narrator", text: narration, voiceId: narratorVoiceId });
-  }
-
-  // Queue each character's dialogue
-  for (const char of characters) {
-    if (!char.dialogue) continue;
-    const voiceId = config.voice.characterVoices[char.characterId]
-      || getCharacterVoiceId(char.characterId);
-    if (!voiceId) continue;
-    jobs.push({ characterId: char.characterId, text: char.dialogue, voiceId });
-  }
-
-  // Run sequentially to avoid hitting concurrency limits
-  for (const job of jobs) {
-    if (ws.readyState !== WebSocket.OPEN) return;
-    try {
-      const buf = await generateVoice(job.text, job.voiceId);
-      if (buf && ws.readyState === WebSocket.OPEN) {
-        send(ws, {
-          type: "voice_audio",
-          payload: {
-            sceneId,
-            characterId: job.characterId,
-            audio: buf.toString("base64"),
-            mimeType: "audio/mpeg",
-          },
-        });
-      }
-    } catch { /* generateVoice already logs errors */ }
-  }
-}
-
-async function pollForImage(ws: WebSocket, sessionId: string, sceneId: string, maxAttempts: number) {
-  for (let i = 0; i < maxAttempts; i++) {
-    await new Promise((r) => setTimeout(r, 2000));
-    if (ws.readyState !== WebSocket.OPEN) return;
-
-    const data = getSessionScene(sessionId);
-    if (data?.imageUrl && data.scene?.id === sceneId) {
-      send(ws, {
-        type: "scene_preload",
-        payload: { sceneId, imageUrl: data.imageUrl },
-      });
-      return;
-    }
-  }
-}
 
 // ─── REST Routes ───────────────────────────────────────────────────
 

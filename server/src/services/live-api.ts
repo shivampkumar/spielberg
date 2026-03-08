@@ -54,11 +54,12 @@ ZARA (TikToker): Fast, high energy, slightly nasal, upward inflections on every 
 MARCUS (Investor): Quiet, measured, lower pitch. Speaks slowly like every word costs money. Long silences before responding. Cold. Never surprised. One sentence, then done.
 
 HOW TO PERFORM:
-- **STRICT TURN LIMIT: MAX 2 sentences per turn. Then STOP. WAIT for them to respond.**
+- Speak in flowing chunks of 4-6 sentences. Narrate, then a character speaks, then narrate the reaction.
 - Always announce the character speaking: "The Waymo:" or "Zara:" then deliver in their voice.
-- **DO NOT monologue.** Drop your line. Then silence. Let the player react.
-- React to EXACTLY what they say. If weird, go weirder. This is improv comedy.
-- NEVER fill silence with narration. The silence is part of the scene.
+- After each chunk, PAUSE BRIEFLY. If the founder (listener) speaks, IMMEDIATELY REACT to exactly what they said. Acknowledge their words, weave them into the story, then continue.
+- THIS IS CRITICAL: When the founder speaks, you MUST respond to their actual words. If they say "help me", a character should react to that plea. If they say something weird, go weirder. This is improv — YES AND everything they say.
+- If the founder stays silent for a moment, continue the story on your own. Keep the momentum going.
+- The founder's voice input is the MOST IMPORTANT thing. It always takes priority over your narration.
 
 THE STORY ARC:
 1. EXPLORATION: Let them interact with the scene (phone, Waymo, TikToker, crowd)
@@ -82,7 +83,7 @@ CRITICAL RULES:
 - Start performing NOW. Set the scene. Describe what just happened. The car just hit them.`;
 }
 
-export type LiveEventType = "audio" | "text" | "turn_complete" | "setup_complete" | "error" | "closed";
+export type LiveEventType = "audio" | "text" | "turn_complete" | "interrupted" | "setup_complete" | "error" | "closed";
 
 interface LiveEvent {
   type: LiveEventType;
@@ -150,11 +151,21 @@ export class GeminiLiveSession {
               }
             }
 
+            if (msg.serverContent.inputTranscription?.text) {
+              console.log(`[live] User speech detected: "${msg.serverContent.inputTranscription.text}"`);
+            }
+
             if (msg.serverContent.outputTranscription?.text) {
               const text = msg.serverContent.outputTranscription.text;
               this.textBuffer += text;
               this.emit({ type: "text", text });
               this.checkForSceneTransition(text);
+            }
+
+            if (msg.serverContent.interrupted) {
+              console.log("[live] Model interrupted by user speech");
+              this.emit({ type: "interrupted" });
+              this.textBuffer = "";
             }
 
             if (msg.serverContent.turnComplete) {
@@ -199,6 +210,15 @@ export class GeminiLiveSession {
             },
           },
         },
+        realtimeInputConfig: {
+          automaticActivityDetection: {
+            disabled: false,
+            startOfSpeechSensitivity: "START_SENSITIVITY_HIGH",
+            endOfSpeechSensitivity: "END_SENSITIVITY_LOW",
+            silenceDurationMs: 500,
+          },
+        },
+        inputAudioTranscription: {},
         outputAudioTranscription: {},
         systemInstruction: {
           parts: [{ text: prompt }],

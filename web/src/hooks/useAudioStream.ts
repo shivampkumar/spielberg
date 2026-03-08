@@ -104,6 +104,7 @@ export function useAudioPlayback() {
   const ctxRef = useRef<AudioContext | null>(null);
   const nextTimeRef = useRef(0);
   const gainRef = useRef<GainNode | null>(null);
+  const activeSourcesRef = useRef<AudioBufferSourceNode[]>([]);
 
   const ensureContext = useCallback(() => {
     if (!ctxRef.current || ctxRef.current.state === "closed") {
@@ -144,7 +145,22 @@ export function useAudioPlayback() {
     const startTime = Math.max(now, nextTimeRef.current);
     source.start(startTime);
     nextTimeRef.current = startTime + audioBuffer.duration;
+
+    // Track active sources for flush
+    activeSourcesRef.current.push(source);
+    source.onended = () => {
+      activeSourcesRef.current = activeSourcesRef.current.filter((s) => s !== source);
+    };
   }, [ensureContext]);
 
-  return { playPcmChunk, ensureContext };
+  // Stop all queued/playing audio immediately (used when user interrupts)
+  const flushAudio = useCallback(() => {
+    for (const source of activeSourcesRef.current) {
+      try { source.stop(); } catch { /* already stopped */ }
+    }
+    activeSourcesRef.current = [];
+    nextTimeRef.current = 0;
+  }, []);
+
+  return { playPcmChunk, ensureContext, flushAudio };
 }

@@ -33,15 +33,21 @@ export default function App() {
     sendAudioChunk,
     sendText,
     setAudioHandler,
+    setFlushAudioHandler,
   } = useEngine();
 
-  const { playPcmChunk, ensureContext } = useAudioPlayback();
+  const { playPcmChunk, ensureContext, flushAudio } = useAudioPlayback();
   const { isMicOn, toggleMic } = useAudioStream(sendAudioChunk);
 
   useEffect(() => {
     setAudioHandler((base64) => playPcmChunk(base64));
     return () => setAudioHandler(null);
   }, [setAudioHandler, playPcmChunk]);
+
+  useEffect(() => {
+    setFlushAudioHandler(() => flushAudio());
+    return () => setFlushAudioHandler(null);
+  }, [setFlushAudioHandler, flushAudio]);
 
   const handleStart = useCallback(() => {
     ensureContext();
@@ -111,11 +117,11 @@ export default function App() {
 
       {/* Layer 3: Turn indicator + Character portrait + subtitles */}
       <div className="live-dialogue-area">
-        {/* Turn indicator */}
-        {isUserTurn && (
+        {/* Mic listening indicator — subtle, non-blocking */}
+        {isUserTurn && !isGeminiSpeaking && (
           <div className="turn-indicator">
             <div className="turn-indicator-pulse" />
-            <span className="turn-indicator-text">YOUR TURN — SPEAK</span>
+            <span className="turn-indicator-text">LISTENING</span>
           </div>
         )}
 

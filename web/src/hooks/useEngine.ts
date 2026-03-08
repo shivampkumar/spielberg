@@ -46,6 +46,7 @@ export function useEngine() {
 
   const wsRef = useRef<WebSocket | null>(null);
   const onAudioRef = useRef<((base64: string) => void) | null>(null);
+  const onFlushAudioRef = useRef<(() => void) | null>(null);
   const speakerTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const reconnectAttemptsRef = useRef(0);
   const intentionalCloseRef = useRef(false);
@@ -148,6 +149,14 @@ export function useEngine() {
           break;
         }
 
+        case "interrupted": {
+          console.log(`[engine] interrupted — flushing audio, user is speaking`);
+          setIsGeminiSpeaking(false);
+          setIsUserTurn(true);
+          onFlushAudioRef.current?.();
+          break;
+        }
+
         case "turn_complete": {
           console.log(`[engine] turn_complete — user's turn now`);
           setIsGeminiSpeaking(false);
@@ -224,6 +233,10 @@ export function useEngine() {
     onAudioRef.current = handler;
   }, []);
 
+  const setFlushAudioHandler = useCallback((handler: (() => void) | null) => {
+    onFlushAudioRef.current = handler;
+  }, []);
+
   // isGeminiSpeaking is cleared by turn_complete, not a timer
 
   useEffect(() => {
@@ -250,5 +263,6 @@ export function useEngine() {
     sendAudioChunk,
     sendText,
     setAudioHandler,
+    setFlushAudioHandler,
   };
 }
