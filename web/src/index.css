@@ -357,6 +357,34 @@ body {
   50% { box-shadow: 0 0 24px rgba(255, 171, 64, 0.2); }
 }
 
+/* ─── VN Speaker / Mute Button ────────────────────────────────── */
+
+.vn-speaker {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.vn-speaker:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.vn-speaker--muted {
+  border-color: rgba(255, 64, 64, 0.4);
+  color: rgba(255, 64, 64, 0.7);
+  background: rgba(255, 64, 64, 0.06);
+}
+
 /* ─── VN Text Input ────────────────────────────────────────────── */
 
 .vn-text-input {

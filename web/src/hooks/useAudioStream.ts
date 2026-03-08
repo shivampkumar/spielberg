@@ -118,13 +118,16 @@ export function useAudioPlayback() {
   const ctxRef = useRef<AudioContext | null>(null);
   const nextTimeRef = useRef(0);
   const gainRef = useRef<GainNode | null>(null);
+  const activeSourcesRef = useRef<AudioBufferSourceNode[]>([]);
+  const [isMuted, setIsMuted] = useState(false);
+  const mutedRef = useRef(false);
 
   const ensureContext = useCallback(() => {
     if (!ctxRef.current || ctxRef.current.state === "closed") {
       const ctx = new AudioContext({ sampleRate: 24000 });
       ctxRef.current = ctx;
       const gain = ctx.createGain();
-      gain.gain.value = 1.0;
+      gain.gain.value = mutedRef.current ? 0 : 1.0;
       gain.connect(ctx.destination);
       gainRef.current = gain;
       nextTimeRef.current = 0;
@@ -158,6 +161,11 @@ export function useAudioPlayback() {
     const startTime = Math.max(now, nextTimeRef.current);
     source.start(startTime);
     nextTimeRef.current = startTime + audioBuffer.duration;
+
+    activeSourcesRef.current.push(source);
+    source.onended = () => {
+      activeSourcesRef.current = activeSourcesRef.current.filter((s) => s !== source);
+    };
   }, [ensureContext]);
 
   const waitForPlaybackEnd = useCallback((): Promise<void> => {
@@ -191,5 +199,22 @@ export function useAudioPlayback() {
     ensureContext();
   }, [ensureContext]);
 
-  return { playPcmChunk, ensureContext, waitForPlaybackEnd, getPlaybackInfo, resetPlaybackTimeline, flushPlayback };
+  const flushAudio = useCallback(() => {
+    for (const source of activeSourcesRef.current) {
+      try { source.stop(); } catch { /* already stopped */ }
+    }
+    activeSourcesRef.current = [];
+    nextTimeRef.current = 0;
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    const next = !mutedRef.current;
+    mutedRef.current = next;
+    setIsMuted(next);
+    if (gainRef.current) {
+      gainRef.current.gain.value = next ? 0 : 1.0;
+    }
+  }, []);
+
+  return { playPcmChunk, ensureContext, waitForPlaybackEnd, getPlaybackInfo, resetPlaybackTimeline, flushPlayback, flushAudio, isMuted, toggleMute };
 }

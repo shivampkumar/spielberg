@@ -121,6 +121,11 @@ interface ConnectionState {
   turnPhase: "ai" | "user";
   aiTurnCount: number;
   userTurnTimer: NodeJS.Timeout | null;
+  autoContinueTimer: NodeJS.Timeout | null;
+  userSpokeRecently: boolean;
+  audioChunkCount: number;
+  micGateOpenAt: number;
+  aiStuckTimer: NodeJS.Timeout | null;
 }
 
 function sendSceneMetadata(ws: WebSocket, sceneId: string) {
@@ -165,6 +170,11 @@ wss.on("connection", (ws) => {
     turnPhase: "ai",
     aiTurnCount: 0,
     userTurnTimer: null,
+    autoContinueTimer: null,
+    userSpokeRecently: false,
+    audioChunkCount: 0,
+    micGateOpenAt: Infinity,
+    aiStuckTimer: null,
   };
   console.log("[ws] Client connected");
 
@@ -173,7 +183,42 @@ wss.on("connection", (ws) => {
     state.lyria?.close();
     if (state.timerInterval) clearInterval(state.timerInterval);
     if (state.userTurnTimer) clearTimeout(state.userTurnTimer);
+    if (state.autoContinueTimer) clearTimeout(state.autoContinueTimer);
+    if (state.aiStuckTimer) clearTimeout(state.aiStuckTimer);
     state.imagePollers.forEach(clearTimeout);
+  }
+
+  function resetAiStuckTimer() {
+    if (state.aiStuckTimer) clearTimeout(state.aiStuckTimer);
+    state.aiStuckTimer = setTimeout(() => {
+      if (state.turnPhase !== "ai") return;
+      console.log("[turn] AI stuck (10s no events) — forcing turn complete");
+      send(ws, { type: "turn_complete", payload: {} });
+      giveUserTurn();
+    }, 10000);
+  }
+
+  function clearAiStuckTimer() {
+    if (state.aiStuckTimer) {
+      clearTimeout(state.aiStuckTimer);
+      state.aiStuckTimer = null;
+    }
+  }
+
+  function cancelAutoContinue() {
+    if (state.autoContinueTimer) {
+      clearTimeout(state.autoContinueTimer);
+      state.autoContinueTimer = null;
+    }
+  }
+
+  function scheduleAutoContinue() {
+    cancelAutoContinue();
+    state.autoContinueTimer = setTimeout(() => {
+      if (!state.live?.isConnected || ws.readyState !== WebSocket.OPEN) return;
+      console.log("[ws] Auto-continuing story...");
+      state.live.sendText("Continue the story. Keep narrating and having characters interact. Don't wait for the founder to speak.");
+    }, 5000);
   }
 
   function startTimer() {
@@ -201,27 +246,21 @@ wss.on("connection", (ws) => {
   // ─── Turn Management ─────────────────────────────────────────────
 
   function handleGeminiTurnComplete() {
-    // Check if there's user speech to process (Gemini responded to user voice input)
     const userText = state.userSpeechBuffer.trim();
     state.userSpeechBuffer = "";
 
-    if (userText) {
+    // Only count as real speech if there are at least 3 word characters
+    const meaningful = userText.replace(/[^a-zA-Z]/g, "").length >= 3;
+    if (userText && meaningful) {
       console.log(`[turn] User said: "${userText.slice(0, 100)}"`);
       state.turnsInScene++;
       classifyAndTransition(userText);
       return;
     }
 
-    // AI-initiated turn (scene context or ambient event)
     state.aiTurnCount++;
-    console.log(`[turn] AI turn #${state.aiTurnCount} complete (${state.ambientQueue.length} ambient remaining)`);
-
-    const MAX_AI_TURNS_BEFORE_USER = 3;
-    if (state.ambientQueue.length > 0 && state.aiTurnCount < MAX_AI_TURNS_BEFORE_USER) {
-      sendNextAmbient();
-    } else {
-      giveUserTurn();
-    }
+    console.log(`[turn] AI turn #${state.aiTurnCount} complete — giving user turn`);
+    giveUserTurn();
   }
 
   function sendNextAmbient() {
@@ -242,16 +281,11 @@ wss.on("connection", (ws) => {
     if (state.userTurnTimer) clearTimeout(state.userTurnTimer);
     state.userTurnTimer = setTimeout(() => {
       if (state.turnPhase !== "user") return;
-      console.log("[turn] User timeout (12s) — nudging story forward");
+      console.log("[turn] User timeout (20s) — nudging story forward");
       state.turnPhase = "ai";
       state.aiTurnCount = 0;
-
-      if (state.ambientQueue.length > 0) {
-        sendNextAmbient();
-      } else {
-        state.live?.sendText("[The founder says nothing. One character reacts briefly — concern, impatience, or a quip. One line only, then stop.]");
-      }
-    }, 12000);
+      state.live?.sendText("[The founder is silent. One character reacts with ONE short line — concern, impatience, or a quip. Then STOP.]");
+    }, 20000);
   }
 
   // ─── Classify & Transition ────────────────────────────────────────
@@ -284,8 +318,8 @@ wss.on("connection", (ws) => {
         },
       });
 
-      if (state.turnsInScene < 1) {
-        console.log(`[story] Staying in scene (turn ${state.turnsInScene} < 1)`);
+      if (state.turnsInScene < 2) {
+        console.log(`[story] Staying in scene (turn ${state.turnsInScene} < 2)`);
         state.worldState = updateWorldState(state.worldState, intent, state.worldState.currentSceneId);
         sendWorldStateUpdate();
         giveUserTurn();
@@ -369,7 +403,8 @@ wss.on("connection", (ws) => {
       setTimeout(() => clearInterval(poller), 60000);
     }
 
-    precomputeBranches(state.worldState);
+    // precomputeBranches disabled — manifest already has all scene grids
+    // precomputeBranches(state.worldState);
   }
 
   // ─── WebSocket Message Handler ────────────────────────────────────
@@ -392,18 +427,19 @@ wss.on("connection", (ws) => {
 
             switch (event.type) {
               case "audio":
-                // If Gemini starts producing audio during user's turn,
-                // it means Gemini heard the user and is responding → switch to AI phase
                 if (state.turnPhase === "user") {
                   console.log("[turn] Gemini responding to user → AI phase");
                   state.turnPhase = "ai";
                   state.aiTurnCount = 0;
                   if (state.userTurnTimer) clearTimeout(state.userTurnTimer);
                 }
+                cancelAutoContinue();
+                resetAiStuckTimer();
                 send(ws, { type: "audio_response", payload: { audio: event.audio! } });
                 break;
 
               case "text":
+                resetAiStuckTimer();
                 if (event.text) {
                   send(ws, { type: "transcript", payload: { text: event.text } });
                   const sceneMatch = event.text.match(/\[SCENE:(\w+)\]/);
@@ -415,11 +451,21 @@ wss.on("connection", (ws) => {
 
               case "user_transcript":
                 if (event.text) {
-                  state.userSpeechBuffer += " " + event.text;
+                  // Strip non-Latin characters (Gemini ASR sometimes transcribes English as Hindi/Telugu)
+                  const latinOnly = event.text.replace(/[^\x00-\x7F\u00C0-\u024F]/g, "").trim();
+                  if (latinOnly && latinOnly.length > 1) {
+                    state.userSpeechBuffer += " " + latinOnly;
+                  }
                 }
                 break;
 
+              case "interrupted":
+                clearAiStuckTimer();
+                send(ws, { type: "interrupted", payload: {} });
+                break;
+
               case "turn_complete":
+                clearAiStuckTimer();
                 handleGeminiTurnComplete();
                 break;
 
@@ -468,7 +514,8 @@ wss.on("connection", (ws) => {
             state.aiTurnCount = 0;
             setTimeout(() => {
               send(ws, { type: "speaker_update", payload: { characterId: "waymo_ai" } });
-              live.sendText("BEGIN. The Waymo reacts to hitting the founder — one line. Then stop and wait for the founder to respond.");
+              live.sendText("BEGIN. One sentence of narration — the car just hit the founder. Then the Waymo says one line. Then STOP and wait for the founder to speak.");
+              state.micGateOpenAt = Date.now() + 5000;
             }, 500);
 
           } catch (err) {
@@ -479,29 +526,24 @@ wss.on("connection", (ws) => {
         }
 
         case "audio_chunk": {
-          if (state.turnPhase !== "user") {
-            // Not user's turn — silently drop audio
-            break;
-          }
-          if (!state.live?.isConnected) {
-            break;
-          }
-          state.live.sendAudio(msg.payload.audio);
+          state.audioChunkCount++;
+          if (state.audioChunkCount === 1) console.log("[ws] First audio chunk from client mic");
+          if (state.audioChunkCount % 100 === 0) console.log(`[ws] Audio chunks received: ${state.audioChunkCount}`);
+          if (Date.now() < state.micGateOpenAt) break;
+          state.live?.sendAudio(msg.payload.audio);
           break;
         }
 
         case "user_action": {
-          if (state.turnPhase !== "user") {
-            console.log(`[ws] user_action ignored (turnPhase=${state.turnPhase})`);
-            break;
-          }
+          cancelAutoContinue();
+          state.userSpokeRecently = true;
           if (state.userTurnTimer) clearTimeout(state.userTurnTimer);
           state.turnPhase = "ai";
           state.aiTurnCount = 0;
           console.log(`[turn] User typed: "${msg.payload.text}" → AI phase`);
 
           if (state.live?.isConnected) {
-            state.live.sendText(msg.payload.text);
+            state.live.sendTextImmediate(msg.payload.text);
             state.turnsInScene++;
             classifyAndTransition(msg.payload.text);
           } else {

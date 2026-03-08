@@ -208,6 +208,7 @@ export type ServerMessage =
   | { type: "generation_status"; payload: { jobId: string; status: string; progress?: number } }
   | { type: "error"; payload: { message: string } }
   | { type: "turn_complete"; payload: {} }
+  | { type: "interrupted"; payload: {} }
   | { type: "music_chunk"; payload: { audio: string; sampleRate: number; channels: number; sequence: number } }
   | { type: "session_started"; payload: { sessionId: string; worldState: WorldState; timerMs: number } }
   | { type: "intent_feedback"; payload: { intent: string; target?: string; macroFuture: string } }

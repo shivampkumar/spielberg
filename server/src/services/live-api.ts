@@ -42,23 +42,24 @@ MARCUS (Investor): Slow, quiet, barely above a whisper. Long pauses. One short s
 LOCATION: ${scene?.location || "San Francisco street"}
 CHARACTERS HERE NOW: ${scene?.characters?.map((c: any) => c.characterId).join(", ") || "waymo_ai, tiktoker"}
 
-STRICT RULES — FOLLOW EXACTLY:
-1. ONE character speaks. ONE sentence. Then you STOP COMPLETELY and wait.
-2. NEVER speak as two characters back to back. Pick ONE. Say ONE thing. Done.
-3. Do NOT announce yourself with labels or headers. Just speak AS the character.
-4. The founder (player) must respond before you speak again.
-5. React to what the player JUST said — do not continue your own thread.
-6. No narration. No stage directions. No asterisks. No bold text. Just dialogue.
-7. When you receive a SCENE UPDATE, read it carefully. Only voice the characters listed. Follow the direction given.
+HOW TO PERFORM:
+- **STRICT TURN LIMIT: MAX 2-3 sentences per turn. Then STOP and wait.**
+- Pick ONE character. Say their name, then deliver ONE line in their voice. Then STOP.
+- If you narrate, keep it to ONE short sentence, then ONE character line. Then STOP.
+- React to EXACTLY what the player says. If weird, go weirder. This is improv — YES AND.
+- DO NOT monologue. DO NOT narrate paragraphs. Short punchy lines only.
+- The founder's voice input is the MOST IMPORTANT thing. Always prioritize responding to what they said.
 
-CRITICAL:
+CRITICAL RULES:
 - NEVER break character or acknowledge this is a game.
 - ONLY characters present in the current scene can speak.
 - If told a scene update, only the listed characters exist now.
-- Improvise within the world if the player goes off-script.`;
+- Improvise within the world if the player goes off-script.
+- When you receive a SCENE UPDATE, read it carefully. Only voice the characters listed. Follow the direction given.
+- ALL dialogue and narration must be in ENGLISH only. The player speaks English. Respond only in English.`;
 }
 
-export type LiveEventType = "audio" | "text" | "user_transcript" | "turn_complete" | "setup_complete" | "error" | "closed";
+export type LiveEventType = "audio" | "text" | "user_transcript" | "turn_complete" | "interrupted" | "setup_complete" | "error" | "closed";
 
 interface LiveEvent {
   type: LiveEventType;
@@ -78,6 +79,7 @@ export class GeminiLiveSession {
   private intentionalClose = false;
   private reconnecting = false;
   private lastSceneContext: SceneNode | null = null;
+  private lastUserText: string | null = null;
   private _modelResponding = false;
   private pendingMessages: string[] = [];
 
@@ -146,7 +148,14 @@ export class GeminiLiveSession {
             }
 
             if (msg.serverContent.inputTranscription?.text) {
+              console.log(`[live] User speech detected: "${msg.serverContent.inputTranscription.text}"`);
               this.emit({ type: "user_transcript", text: msg.serverContent.inputTranscription.text });
+            }
+
+            if (msg.serverContent.interrupted) {
+              console.log("[live] Model interrupted by user speech");
+              this.emit({ type: "interrupted" });
+              this.textBuffer = "";
             }
 
             if (msg.serverContent.turnComplete) {
@@ -190,6 +199,11 @@ export class GeminiLiveSession {
                 if (this.lastSceneContext) {
                   this.sendSceneContext(this.lastSceneContext);
                 }
+                if (this.lastUserText) {
+                  const recap = this.lastUserText;
+                  this.lastUserText = null;
+                  this.sendText(`[The founder just said: "${recap}" — react to this. ONE character, ONE line, then STOP.]`);
+                }
               })
               .catch((err) => {
                 console.error("[live] Reconnect failed:", err instanceof Error ? err.message : err);
@@ -221,8 +235,16 @@ export class GeminiLiveSession {
             },
           },
         },
-        outputAudioTranscription: {},
+        realtimeInputConfig: {
+          automaticActivityDetection: {
+            disabled: false,
+            startOfSpeechSensitivity: "START_SENSITIVITY_HIGH",
+            endOfSpeechSensitivity: "END_SENSITIVITY_HIGH",
+            silenceDurationMs: 500,
+          },
+        },
         inputAudioTranscription: {},
+        outputAudioTranscription: {},
         systemInstruction: {
           parts: [{ text: prompt }],
         },
@@ -267,6 +289,14 @@ export class GeminiLiveSession {
     this._doSendText(text);
   }
 
+  sendTextImmediate(text: string) {
+    if (!this.ws || !this.setupDone) return;
+    this.pendingMessages = [];
+    this._modelResponding = false;
+    this.lastUserText = text;
+    this._doSendText(text);
+  }
+
   private _doSendText(text: string) {
     if (!this.ws || !this.setupDone) return;
     this._modelResponding = true;
@@ -291,8 +321,8 @@ export class GeminiLiveSession {
       .map((c) => {
         const charDef = worldBible.characters.find((w: any) => w.id === c.characterId);
         const name = charDef?.name || c.characterId;
-        const line = c.dialogue ? ` — suggested opening: "${c.dialogue}"` : "";
-        return `${name} (${c.mood})${line}`;
+        const hint = c.dialogue ? ` — topic/vibe: ${c.dialogue}` : "";
+        return `${name} (${c.mood})${hint}`;
       })
       .join("\n  ");
 
@@ -303,7 +333,7 @@ CHARACTERS HERE NOW:
   ${presentChars || "just the founder"}
 ${scene.isTerminal
   ? "This is the FINAL SCENE. Deliver a conclusive ending — 2 sentences max, then done."
-  : "Pick ONE character. Say ONE line reacting to what just happened. Then STOP and wait for the founder."}`;
+  : "Pick ONE character. Improvise ONE line in their voice reacting to the situation. Do NOT quote the topic/vibe literally — riff on it in your own words. Then STOP and wait for the founder."}`;
 
     console.log(`[live] Scene context → ${scene.id}`);
     this.sendText(context);

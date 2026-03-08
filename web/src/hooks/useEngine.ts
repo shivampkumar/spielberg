@@ -19,9 +19,9 @@ export interface SpeakingCharacter {
 type ConnectionState = "disconnected" | "connecting" | "connected" | "live";
 
 const CHARACTER_PATTERNS: Record<string, RegExp> = {
-  waymo_ai:  /^(the\s+)?waymo(\s+ai)?(\s+(speaks?|says?|:))?/i,
-  tiktoker:  /^zara(\s+(speaks?|says?|shouts?|:))?/i,
-  investor:  /^marcus(\s+(speaks?|says?|:))?/i,
+  waymo_ai:  /^[`*]*(the\s+)?waymo[\s_]?(ai)?[`*]*[:\s]/i,
+  tiktoker:  /^[`*]*zara[`*]*[:\s]/i,
+  investor:  /^[`*]*marcus[\s_]?(chen)?[`*]*[:\s]/i,
 };
 
 function detectSpeaker(text: string): string | null {
@@ -61,78 +61,64 @@ export function useEngine() {
   const wsRef = useRef<WebSocket | null>(null);
   const sceneMetadataRef = useRef<SceneMetadata | null>(null);
   const onAudioRef = useRef<((base64: string) => void) | null>(null);
+  const onFlushAudioRef = useRef<(() => void) | null>(null);
   const onMusicChunkRef = useRef<((base64: string, sampleRate: number, channels: number, sequence: number) => void) | null>(null);
   const onTurnCompleteRef = useRef<(() => Promise<void>) | null>(null);
   const playbackInfoProviderRef = useRef<(() => { currentTime: number; scheduledUntil: number }) | null>(null);
-  const transcriptQueueRef = useRef<{ text: string; arrivedAt: number }[]>([]);
-  const releaseTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const speakerTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const reconnectAttemptsRef = useRef(0);
   const intentionalCloseRef = useRef(false);
   const reconnectTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const speakerMutedRef = useRef(false);
+  const aiAudioActiveRef = useRef(false);
+  const aiAudioTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const renderTranscriptChunk = useCallback((clean: string) => {
+  const renderTranscriptChunk = useCallback((clean: string, speakerHint: string | null) => {
     setTranscript((prev) => {
       const last = prev[prev.length - 1];
       if (last !== undefined && !last.startsWith("▸")) {
-        const joined = last + (last.endsWith(" ") ? "" : " ") + clean;
-        if (joined.length > 200) {
-          return [...prev.slice(-4), clean];
+        const combined = last + (last.endsWith(" ") ? "" : " ") + clean;
+
+        const parts: string[] = [];
+        let remaining = combined;
+        const pattern = /([.!?])\s+/g;
+        let match;
+        let lastIdx = 0;
+
+        while ((match = pattern.exec(remaining)) !== null) {
+          const sentence = remaining.slice(lastIdx, match.index + 1).trim();
+          if (sentence) parts.push(sentence);
+          lastIdx = match.index + match[0].length;
         }
-        return [...prev.slice(0, -1), joined];
+
+        const tail = remaining.slice(lastIdx).trim();
+
+        if (parts.length > 0) {
+          const base = prev.slice(0, -1).slice(-8);
+          return tail ? [...base, ...parts, tail] : [...base, ...parts, ""];
+        }
+
+        if (combined.length > 100) {
+          const breakAt = combined.lastIndexOf(" ", 80);
+          if (breakAt > 20) {
+            return [...prev.slice(0, -1).slice(-8),
+              combined.slice(0, breakAt).trim(),
+              combined.slice(breakAt).trim()];
+          }
+        }
+
+        return [...prev.slice(0, -1), combined];
       }
-      return [...prev.slice(-4), clean];
+      return [...prev.slice(-8), clean];
     });
 
-    const speaker = detectSpeaker(clean);
-    if (speaker) {
-      const portraitUrl = sceneMetadata?.portraitUrls[speaker] || null;
-      setSpeakingCharacter({ characterId: speaker, portraitUrl });
+    if (speakerHint) {
+      const portraitUrl = sceneMetadata?.portraitUrls[speakerHint] || null;
+      setSpeakingCharacter({ characterId: speakerHint, portraitUrl });
       if (speakerTimeoutRef.current) clearTimeout(speakerTimeoutRef.current);
       speakerTimeoutRef.current = setTimeout(() => setSpeakingCharacter(null), 4000);
     }
   }, [sceneMetadata]);
-
-  const flushTranscriptQueue = useCallback(() => {
-    const queue = transcriptQueueRef.current;
-    for (const item of queue) {
-      renderTranscriptChunk(item.text);
-    }
-    transcriptQueueRef.current = [];
-    if (releaseTimerRef.current) {
-      clearInterval(releaseTimerRef.current);
-      releaseTimerRef.current = null;
-    }
-  }, [renderTranscriptChunk]);
-
-  const startReleaseLoop = useCallback(() => {
-    if (releaseTimerRef.current) return;
-    releaseTimerRef.current = setInterval(() => {
-      const queue = transcriptQueueRef.current;
-      if (queue.length === 0) {
-        if (releaseTimerRef.current) {
-          clearInterval(releaseTimerRef.current);
-          releaseTimerRef.current = null;
-        }
-        return;
-      }
-
-      const info = playbackInfoProviderRef.current?.();
-      if (!info || info.scheduledUntil === 0) {
-        flushTranscriptQueue();
-        return;
-      }
-
-      const audioLead = info.scheduledUntil - info.currentTime;
-      if (audioLead < 0.3 || queue.length === 0) {
-        flushTranscriptQueue();
-        return;
-      }
-
-      const chunk = queue.shift()!;
-      renderTranscriptChunk(chunk.text);
-    }, 150);
-  }, [renderTranscriptChunk, flushTranscriptQueue]);
 
   const connect = useCallback(() => {
     const state = wsRef.current?.readyState;
@@ -182,6 +168,14 @@ export function useEngine() {
           break;
 
         case "audio_response":
+          aiAudioActiveRef.current = true;
+          if (aiAudioTimeoutRef.current) clearTimeout(aiAudioTimeoutRef.current);
+          aiAudioTimeoutRef.current = setTimeout(() => {
+            console.log("[engine] Echo gate auto-reset (15s timeout)");
+            aiAudioActiveRef.current = false;
+            setIsGeminiSpeaking(false);
+            setIsUserTurn(true);
+          }, 15000);
           setIsGeminiSpeaking(true);
           setIsUserTurn(false);
           onAudioRef.current?.(msg.payload.audio);
@@ -207,10 +201,17 @@ export function useEngine() {
 
           console.log(`[ai] ${clean}`);
 
+          // Detect speaker BEFORE stripping labels (the label IS the signal)
+          const speakerHint = detectSpeaker(clean);
+
           // Strip model-emitted voice markers and speaker labels from subtitle display
           clean = clean
             .replace(/\[AUDIO PROFILE:[^\]]*\]/gi, "")
-            .replace(/^\*{1,2}[\w\s]+\*{1,2}\s*:/g, "")
+            .replace(/^`[^`]+`[:\s]*/g, "")
+            .replace(/^\*+\s*/g, "")
+            .replace(/\*+$/g, "")
+            .replace(/^waymo[\s_]?ai[:\s]*/i, "")
+            .replace(/^marcus[\s_]?chen[:\s]*/i, "")
             .replace(/^(the\s+)?waymo(\s+ai)?(\s+speaks)?[:\s]*/i, "")
             .replace(/^zara[:\s]*/i, "")
             .replace(/^marcus[:\s]*/i, "")
@@ -222,29 +223,33 @@ export function useEngine() {
             .trim();
 
           if (clean) {
-            const info = playbackInfoProviderRef.current?.();
-            const hasAudio = info && info.scheduledUntil > 0;
-            if (!hasAudio) {
-              renderTranscriptChunk(clean);
-            } else {
-              transcriptQueueRef.current.push({ text: clean, arrivedAt: Date.now() });
-              startReleaseLoop();
-            }
+            renderTranscriptChunk(clean, speakerHint);
           }
           break;
         }
 
+        case "interrupted": {
+          console.log(`[engine] interrupted — flushing audio, user is speaking`);
+          aiAudioActiveRef.current = false;
+          if (aiAudioTimeoutRef.current) clearTimeout(aiAudioTimeoutRef.current);
+          setIsGeminiSpeaking(false);
+          setIsUserTurn(true);
+          onFlushAudioRef.current?.();
+          break;
+        }
+
         case "turn_complete": {
+          aiAudioActiveRef.current = false;
+          if (aiAudioTimeoutRef.current) clearTimeout(aiAudioTimeoutRef.current);
           const onComplete = async () => {
             if (onTurnCompleteRef.current) {
               await onTurnCompleteRef.current();
             }
-            flushTranscriptQueue();
             setIsGeminiSpeaking(false);
             setTranscript((prev) => {
               const last = prev[prev.length - 1];
               if (!last || last.startsWith("▸")) return prev;
-              return [...prev.slice(-4), ""];
+              return [...prev.slice(-6), ""];
             });
           };
           onComplete();
@@ -323,6 +328,9 @@ export function useEngine() {
 
   const sendAudioChunk = useCallback((base64Pcm: string) => {
     if (wsRef.current?.readyState !== WebSocket.OPEN) return;
+    // Hard echo gate: suppress mic while AI audio is active (prevents speaker→mic feedback).
+    // Bypass when speakers are muted since no echo is possible.
+    if (aiAudioActiveRef.current && !speakerMutedRef.current) return;
     wsRef.current.send(JSON.stringify({ type: "audio_chunk", payload: { audio: base64Pcm } }));
   }, []);
 
@@ -336,6 +344,14 @@ export function useEngine() {
 
   const setAudioHandler = useCallback((handler: ((base64: string) => void) | null) => {
     onAudioRef.current = handler;
+  }, []);
+
+  const setFlushAudioHandler = useCallback((handler: (() => void) | null) => {
+    onFlushAudioRef.current = handler;
+  }, []);
+
+  const setSpeakerMuted = useCallback((muted: boolean) => {
+    speakerMutedRef.current = muted;
   }, []);
 
   const setMusicHandler = useCallback(
@@ -359,10 +375,7 @@ export function useEngine() {
         wsRef.current.send(JSON.stringify({ type: "ping" }));
       }
     }, 30000);
-    return () => {
-      clearInterval(interval);
-      if (releaseTimerRef.current) clearInterval(releaseTimerRef.current);
-    };
+    return () => clearInterval(interval);
   }, []);
 
   return {
@@ -382,6 +395,8 @@ export function useEngine() {
     sendAudioChunk,
     sendText,
     setAudioHandler,
+    setFlushAudioHandler,
+    setSpeakerMuted,
     setMusicHandler,
     setTurnCompleteHandler,
     setPlaybackInfoProvider,

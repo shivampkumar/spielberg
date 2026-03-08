@@ -2,14 +2,14 @@
 > spielberg@0.1.0 dev
 > concurrently "npm run dev:server" "npm run dev:web"
 
-[1] 
-[1] > spielberg@0.1.0 dev:web
-[1] > npm run dev -w web
-[1] 
 [0] 
 [0] > spielberg@0.1.0 dev:server
 [0] > npm run dev -w server
 [0] 
+[1] 
+[1] > spielberg@0.1.0 dev:web
+[1] > npm run dev -w web
+[1] 
 [0] 
 [0] > server@0.1.0 dev
 [0] > tsx watch src/index.ts
@@ -19,7 +19,7 @@
 [1] > vite
 [1] 
 [1] 
-[1]   VITE v6.4.1  ready in 96 ms
+[1]   VITE v6.4.1  ready in 135 ms
 [1] 
 [1]   ➜  Local:   http://localhost:5173/
 [1]   ➜  Network: use --host to expose
@@ -34,428 +34,205 @@
 [0] [assets] Manifest loaded: 62 assets (17 grids, 35 portraits, 10 cutscenes)
 [0] [live] Connecting to Gemini Live API...
 [0] [live] WebSocket open, sending setup...
+[0] [ws] First audio chunk from client mic
+[0] > [browser] [mic] chunk #1, size=3640
+[0] > [browser] [mic] chunk #2, size=3640
 [0] [live] Setup complete — Gemini is ready to perform
 [0] [lyria] Connecting...
 [0] Live music generation is experimental and may change in future versions.
 [0] [assets] Scene 'street_impact': grid=/assets/scenes/street_impact/grid.jpg, cutscene=/assets/scenes/street_impact/cutscene.mp4, portraits=3
-[0] 🌐 [browser] [engine] scene_metadata: street_impact grid=/assets/scenes/street_impact/grid.jpg cutscene=/assets/scenes/street_impact/cutscene.mp4 portraits=3
-[0] 🌐 [browser] [cinema] Playing cutscene: /assets/scenes/street_impact/cutscene.mp4
-[0] 🌐 [browser] [cinema] Loading grid: /assets/scenes/street_impact/grid.jpg
-[0] 🌐 [browser] [cinema] Grid → 9 frames
+[0] [ambient] Loaded 3 ambient events for street_impact
+[0] > [browser] [engine] scene_metadata: street_impact grid=/assets/scenes/street_impact/grid.jpg cutscene=/assets/scenes/street_impact/cutscene.mp4 portraits=3
+[0] > [browser] [cinema] Playing cutscene: /assets/scenes/street_impact/cutscene.mp4
+[0] > [browser] [cinema] Background: /assets/scenes/street_impact/grid.jpg
+[0] > [browser] [mic] chunk #3, size=3640
 [0] [lyria] Connected
 [0] [lyria] Scene music → street_impact (bpm=85)
 [0] [lyria] Playback started
-[0] [live] User text: "BEGIN. One sentence of narration — the car just hit him. Then the Waymo says one line. Then stop and wait."
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] [AUDIO PROFILE: NARRATOR]
-[0] **NARRATOR:** The pursuit
-[0] 🌐 [browser] [ai] of
-[0] 🌐 [browser] [ai] disruption
-[0] 🌐 [browser] [ai] collides
-[0] 🌐 [browser] [ai] inevitably
-[0] 🌐 [browser] [ai] with
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] the cold,
-[0] 🌐 [browser] [ai] metallic
-[0] 🌐 [browser] [ai] indifference
-[0] 🌐 [browser] [ai] of
-[0] 🌐 [browser] [ai] randomized
-[0] 🌐 [browser] [ai] probability.
-[0] 🌐 [browser] [ai] [AUDIO PROFILE: WAYMO AI]
-[0] **WAYMO_AI:** Collision detected.
-[0] 🌐 [browser] [ai] Emergency
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] services
-[0] 🌐 [browser] [ai] have
-[0] 🌐 [browser] [ai] been
-[0] 🌐 [browser] [ai] notified.
-[0] 🌐 [browser] [ai] Estimated
-[0] 🌐 [browser] [ai] arrival
-[0] 🌐 [browser] [cinema] Cutscene ended → grid
-[0] 🌐 [browser] [ai] time
-[0] 🌐 [browser] [ai] is
-[0] 🌐 [browser] [ai] 2
-[0] 🌐 [browser] [ai] minutes
-[0] 🌐 [browser] [ai] and
-[0] 🌐 [browser] [ai] 55
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] seconds.
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] [AUDIO PROFILE:
-[0] 🌐 [browser] [ai] **WAYMO_AI:**
-[0] 🌐 [browser] [ai] Collision
-[0] 🌐 [browser] [ai] detected.
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] Maximizing
-[0] 🌐 [browser] [ai] passenger
-[0] 🌐 [browser] [ai] comfort
-[0] 🌐 [browser] [ai] during
-[0] 🌐 [browser] [ai] post-impact
-[0] 🌐 [browser] [ai] protocol.
-[0] 🌐 [browser] [ai] Ambulance arrival
-[0] 🌐 [browser] [ai] imminent.
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] [AUDIO PROFILE:
-[0] 🌐 [browser] [ai] **NARRATOR:**
-[0] 🌐 [browser] [ai] Aspiration
-[0] 🌐 [browser] [ai] meets
-[0] 🌐 [browser] [ai] asphalt.
-[0] 🌐 [browser] [ai] The startup
-[0] 🌐 [browser] [ai] founder,
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] now
-[0] 🌐 [browser] [ai] a
-[0] 🌐 [browser] [ai] performance
-[0] 🌐 [browser] [ai] artist
-[0] 🌐 [browser] [ai] in
-[0] 🌐 [browser] [ai] distress.
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] [live] User text: "hey what's the problem"
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] [AUDIO PROFILE:
-[0] 🌐 [browser] [ai] **ZARA:**
-[0] 🌐 [browser] [ai] No
-[0] 🌐 [browser] [ai] because
-[0] 🌐 [browser] [ai] like
-[0] 🌐 [browser] [ai] this
-[0] 🌐 [browser] [ai] is
-[0] 🌐 [browser] [ai] literally
-[0] 🌐 [browser] [ai] the most
-[0] 🌐 [browser] [ai] insane
-[0] 🌐 [browser] [ai] thing
-[0] 🌐 [browser] [ai] I've
-[0] 🌐 [browser] [ai] ever
-[0] 🌐 [browser] [ai] filmed?
-[0] 🌐 [browser] [ai] You
-[0] 🌐 [browser] [ai] have like
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] three
-[0] 🌐 [browser] [ai] minutes
-[0] 🌐 [browser] [ai] before
-[0] 🌐 [browser] [ai] the ambulance
-[0] 🌐 [browser] [ai] arrives
-[0] 🌐 [browser] [ai] so,
-[0] 🌐 [browser] [ai] what's
-[0] 🌐 [browser] [ai] your pitch?
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] [live] User text: "why do you need to know"
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] [AUDIO PROFILE:
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] You
-[0] 🌐 [browser] [ai] have
-[0] 🌐 [browser] [ai] like
-[0] 🌐 [browser] [ai] three
-[0] 🌐 [browser] [ai] minutes
-[0] 🌐 [browser] [ai] before
-[0] 🌐 [browser] [ai] the ambulance
-[0] 🌐 [browser] [ai] arrives
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] so,
-[0] 🌐 [browser] [ai] what's
-[0] 🌐 [browser] [ai] your pitch?
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] [live] User text: "Fix this waymo"
-[0] 🌐 [browser] [ai] [AUDIO PROFILE:
-[0] 🌐 [browser] [ai] **WAYMO_AI:**
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] The Waymo
-[0] 🌐 [browser] [ai] is
-[0] 🌐 [browser] [ai] currently
-[0] 🌐 [browser] [ai] immobilized
-[0] 🌐 [browser] [ai] pending
-[0] 🌐 [browser] [ai] investigation.
-[0] 🌐 [browser] [ai] Optimal medical
-[0] 🌐 [browser] [ai] assistance
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] is
-[0] 🌐 [browser] [ai] 97%
-[0] 🌐 [browser] [ai] probable
-[0] 🌐 [browser] [ai] within
-[0] 🌐 [browser] [ai] the next
-[0] 🌐 [browser] [ai] 120
-[0] 🌐 [browser] [ai] seconds.
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] [AUDIO PROFILE:
-[0] 🌐 [browser] [ai] **MARCUS:**
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] Hmm.
-[0] 🌐 [browser] [ai] A compelling
-[0] 🌐 [browser] [ai] disruption.
-[0] 🌐 [browser] [ai] This
-[0] 🌐 [browser] [ai] changes
-[0] 🌐 [browser] [ai] the risk
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] profile.
-[0] 🌐 [browser] [ai] Continue
-[0] 🌐 [browser] [ai] your
-[0] 🌐 [browser] [ai] pitch.
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] [live] User text: "[narrator aside: 60 seconds left. Sirens audible. The ambulance is close.]"
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] [AUDIO PROFILE:
-[0] 🌐 [browser] [ai] **ZARA:**
-[0] 🌐 [browser] [ai] Wait
-[0] 🌐 [browser] [ai] wait
-[0] 🌐 [browser] [ai] wait!
-[0] 🌐 [browser] [ai] Oh my
-[0] 🌐 [browser] [ai] god,
-[0] 🌐 [browser] [ai] the sirens!
-[0] 🌐 [browser] [ai] They're
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] literally
-[0] 🌐 [browser] [ai] so
-[0] 🌐 [browser] [ai] close!
-[0] 🌐 [browser] [ai] Are you
-[0] 🌐 [browser] [ai] gonna
-[0] 🌐 [browser] [ai] bleed
-[0] 🌐 [browser] [ai] while
-[0] 🌐 [browser] [ai] you pitch?
-[0] 🌐 [browser] [ai] That is
-[0] 🌐 [browser] [ai] iconic!
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] [live] User text: "This is so bad, how do i pitch?"
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] [AUDIO PROFILE:
-[0] 🌐 [browser] [ai] **NARRATOR:**
-[0] 🌐 [browser] [ai] The
-[0] 🌐 [browser] [ai] pressure
-[0] 🌐 [browser] [ai] to
-[0] 🌐 [browser] [ai] perform
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] supersedes
-[0] 🌐 [browser] [ai] even
-[0] 🌐 [browser] [ai] basic
-[0] 🌐 [browser] [ai] survival
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] [live] User text: "Dude something is wrong"
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] [AUDIO PROFILE:
-[0] 🌐 [browser] [ai] **WAYMO_AI:**
-[0] 🌐 [browser] [ai] Vital
-[0] 🌐 [browser] [ai] signs
-[0] 🌐 [browser] [ai] declining
-[0] 🌐 [browser] [ai] by
-[0] 🌐 [browser] [ai] 5%
-[0] 🌐 [browser] [ai] per
-[0] 🌐 [browser] [ai] second.
-[0] 🌐 [browser] [ai] This
-[0] 🌐 [browser] [ai] is
-[0] 🌐 [browser] [ai] a suboptimal
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] scenario
-[0] 🌐 [browser] [ai] for
-[0] 🌐 [browser] [ai] entrepreneurial
-[0] 🌐 [browser] [ai] success.
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] [live] User text: "[narrator aside: 30 seconds. Paramedics almost here. Move toward a conclusion NOW.]"
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] [AUDIO PROFILE:
-[0] 🌐 [browser] [ai] **ZARA:**
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] No
-[0] 🌐 [browser] [ai] because
-[0] [live] User text: "Seriously?"
-[0] 🌐 [browser] [ai] like
-[0] 🌐 [browser] [ai] this
-[0] 🌐 [browser] [ai] is
-[0] 🌐 [browser] [ai] the ultimate
-[0] 🌐 [browser] [ai] pitch!
-[0] 🌐 [browser] [ai] Are you
-[0] 🌐 [browser] [ai] gonna
-[0] 🌐 [browser] [ai] pivot
-[0] 🌐 [browser] [ai] right
-[0] 🌐 [browser] [ai] now
-[0] 🌐 [browser] [ai] or
-[0] 🌐 [browser] [ai] like
-[0] 🌐 [browser] [ai] die
-[0] 🌐 [browser] [ai] for the
-[0] 🌐 [browser] [ai] cause?
-[0] 🌐 [browser] [ai] I'm
-[0] 🌐 [browser] [ai] dead!
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] [AUDIO PROFILE:
-[0] 🌐 [browser] [ai] **MARCUS:**
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] The market
-[0] 🌐 [browser] [ai] rewards
-[0] 🌐 [browser] [ai] resilience.
-[0] 🌐 [browser] [ai] What
-[0] 🌐 [browser] [ai] is
-[0] 🌐 [browser] [ai] your
-[0] 🌐 [browser] [ai] strategic
-[0] 🌐 [browser] [ai] response?
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] [live] User text: "I'm gonna pivot"
-[0] [live] User text: "[narrator aside: Time is up. Ambulance is here. Give the final line and end the story.]"
-[0] 🌐 [browser] [ai] [AUDIO PROFILE:
-[0] 🌐 [browser] [ai] **NARRATOR:**
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] In the
-[0] 🌐 [browser] [ai] final
-[0] 🌐 [browser] [ai] moments,
-[0] 🌐 [browser] [ai] the
-[0] 🌐 [browser] [ai] entrepreneur
-[0] 🌐 [browser] [ai] embraces
-[0] 🌐 [browser] [ai] the
-[0] 🌐 [browser] [ai] inevitable.
-[0] [ws] Scene changed to: ending_pivot
-[0] [lyria] Scene music → ending_pivot (bpm=120)
-[0] [assets] Scene 'ending_pivot': grid=/assets/scenes/ending_pivot/grid.jpg, cutscene=NONE, portraits=2
-[0] [live] Scene transition: street_impact → ending_pivot
-[0] [live] Scene context → ending_pivot | The Founder, Marcus Chen
-[0] [live] User text: "[SCENE: The street — then a conference room, 24 hours later] Characters present: The Founder, Marcus Chen. This is the final scene. Give a short, conclusive ending — 2 sentences max."
-[0] 🌐 [browser] [engine] scene_metadata: ending_pivot grid=/assets/scenes/ending_pivot/grid.jpg cutscene=null portraits=2
-[0] 🌐 [browser] [cinema] Location card: The street — then a conference room, 24 hours later
-[0] 🌐 [browser] [cinema] Loading grid: /assets/scenes/ending_pivot/grid.jpg
-[0] 🌐 [browser] [cinema] Grid → 9 frames
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] [AUDIO PROFILE:
-[0] 🌐 [browser] [ai] **MARCUS:**
-[0] 🌐 [browser] [ai] The valuation
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [ai] has
-[0] 🌐 [browser] [ai] increased
-[0] 🌐 [browser] [ai] by
-[0] 🌐 [browser] [ai] 300
-[0] 🌐 [browser] [ai] percent.
-[0] 🌐 [browser] [ai] Congratulations
-[0] 🌐 [browser] [ai] on
-[0] 🌐 [browser] [ai] your
-[0] 🌐 [browser] [ai] pivot.
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
-[0] 🌐 [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] [live] → Gemini: "BEGIN. One sentence of narration — the car just hit the founder. Then the Waymo says one line. Then STOP and wait for the founder to speak."
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [ai] The autonomous
+[0] > [browser] [ai] vehicle
+[0] > [browser] [ai] registered
+[0] > [browser] [ai] a critical
+[0] > [browser] [mic] chunk #50, size=3640
+[0] > [browser] [ai] impact
+[0] > [browser] [ai] seconds
+[0] > [browser] [ai] after
+[0] > [browser] [ai] you stepped
+[0] > [browser] [ai] into
+[0] > [browser] [ai] the intersection.
+[0] > [browser] [ai] **waymo_ai:** Collision detected.
+[0] > [browser] [ai] An ambulance
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [ai] has
+[0] > [browser] [ai] been
+[0] > [browser] [ai] automatically
+[0] > [browser] [ai] dispatched
+[0] > [browser] [ai] based
+[0] > [browser] [ai] on
+[0] > [browser] [ai] projected
+[0] > [browser] [ai] injury
+[0] > [browser] [ai] probability.
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [cinema] Cutscene ended
+[0] > [browser] [mic] chunk #100, size=3640
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [mic] chunk #150, size=3640
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] [turn] AI turn #1 complete — giving user turn
+[0] [turn] === USER'S TURN ===
+[0] [live] sendAudio chunk #1, bytes=3640, wsState=1
+[0] [live] sendAudio chunk #2, bytes=3640, wsState=1
+[0] [live] sendAudio chunk #3, bytes=3640, wsState=1
+[0] > [browser] [mic] chunk #200, size=3640
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] [live] User speech detected: " Hey"
+[0] [live] User speech detected: " I'm"
+[0] [live] User speech detected: " dy"
+[0] [live] sendAudio chunk #50, bytes=3640, wsState=1
+[0] [live] User speech detected: "ing"
+[0] [ws] Audio chunks received: 100
+[0] [live] User speech detected: " right"
+[0] [live] User speech detected: " now"
+[0] [live] User speech detected: " what's happening?"
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [mic] chunk #250, size=3640
+[0] > [browser] [ai] **ZARA:** No
+[0] > [browser] [ai] because
+[0] > [browser] [ai] like
+[0] [turn] Gemini responding to user → AI phase
+[0] > [browser] [ai] oh my
+[0] > [browser] [ai] god
+[0] > [browser] [ai] this
+[0] > [browser] [ai] is
+[0] > [browser] [ai] literally
+[0] > [browser] [ai] the most
+[0] > [browser] [ai] insane
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [ai] thing
+[0] > [browser] [ai] I'm
+[0] > [browser] [ai] dead
+[0] > [browser] [ai] watching
+[0] > [browser] [ai] this.
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [mic] chunk #300, size=3640
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] [turn] User said: "Hey I'm dy ing right now what's happening?"
+[0] [story] Classifying: "Hey I'm dy ing right now what's happening?..." (scene: street_impact, turn: 1)
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [mic] chunk #350, size=3640
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [mic] chunk #400, size=3640
+[0] [story] Intent: talk | tone: desperate | macro: honest | confidence: 0.25
+[0] [story] Staying in scene (turn 1 < 2)
+[0] [turn] === USER'S TURN ===
+[0] > [browser] [story] Intent: talk → honest
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] [live] sendAudio chunk #100, bytes=3640, wsState=1
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [mic] chunk #450, size=3640
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] [live] User speech detected: " Yeah"
+[0] > [browser] [ai] **ZARA:** I'm
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [ai] dead
+[0] [live] Model interrupted by user speech
+[0] [turn] User said: "Yeah"
+[0] [story] Classifying: "Yeah..." (scene: street_impact, turn: 2)
+[0] > [browser] [engine] interrupted — flushing audio, user is speaking
+[0] [live] sendAudio chunk #150, bytes=3640, wsState=1
+[0] [ws] Audio chunks received: 200
+[0] > [browser] [mic] chunk #500, size=3640
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] [live] User speech detected: " ."
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] [live] sendAudio chunk #200, bytes=3640, wsState=1
+[0] [story] Intent: talk | tone: neutral | macro: spin | confidence: 0.3
+[0] [story] Transition: street_impact → pitch_while_bleeding (style: cut)
+[0] [ws] Scene changed to: pitch_while_bleeding
+[0] [lyria] Scene music → pitch_while_bleeding (bpm=130)
+[0] [assets] Scene 'pitch_while_bleeding': grid=/assets/scenes/pitch_while_bleeding/grid.jpg, cutscene=/assets/scenes/pitch_while_bleeding/cutscene.mp4, portraits=2
+[0] [live] Scene context → pitch_while_bleeding
+[0] [live] → Gemini: "[SCENE UPDATE — pitch_while_bleeding]
+[0] LOCATION: On the ground, AirPod in, pitch mode activated
+[0] GOAL: The founder does what founders do — keeps pitching. From the ground. While bleeding. It's insane and kind of impressive.
+[0] CHARACTERS HERE NOW:
+[0]   The Founder (manic)
+[0]   Marcus Chen (silent_calculating) — topic/vibe: ...go on.
+[0] Pick ONE character. Improvise ONE line in their voice reacting to the situation. Do NOT quote the topic/vibe literally — riff on it in your own words. Then STOP and wait for the founder."
+[0] [ambient] Loaded 2 ambient events for pitch_while_bleeding
+[0] > [browser] [story] Intent: talk → spin
+[0] > [browser] [engine] scene_metadata: pitch_while_bleeding grid=/assets/scenes/pitch_while_bleeding/grid.jpg cutscene=/assets/scenes/pitch_while_bleeding/cutscene.mp4 portraits=2
+[0] > [browser] [cinema] Playing cutscene: /assets/scenes/pitch_while_bleeding/cutscene.mp4
+[0] > [browser] [cinema] Background: /assets/scenes/pitch_while_bleeding/grid.jpg
+[0] [live] Model interrupted by user speech
+[0] [turn] AI turn #1 complete — giving user turn
+[0] [turn] === USER'S TURN ===
+[0] > [browser] [engine] interrupted — flushing audio, user is speaking
+[0] [live] Model interrupted by user speech
+[0] [turn] AI turn #2 complete — giving user turn
+[0] [turn] === USER'S TURN ===
+[0] > [browser] [engine] interrupted — flushing audio, user is speaking
+[0] > [browser] [mic] chunk #550, size=3640
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] [live] sendAudio chunk #250, bytes=3640, wsState=1
+[0] [ws] Audio chunks received: 300
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [mic] chunk #600, size=3640
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] [live] sendAudio chunk #300, bytes=3640, wsState=1
+[0] [live] User speech detected: " <noise>"
+[0] > [browser] [cinema] Cutscene ended
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [mic] chunk #650, size=3640
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] [live] sendAudio chunk #350, bytes=3640, wsState=1
+[0] [ws] Audio chunks received: 400
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [mic] chunk #700, size=3640
+[0] [live] Closed: 1008 Operation is not implemented, or supported, or enabled. (audio chunks sent: 369)
+[0] [live] Unexpected disconnect — reconnecting in 1s...
+[0] [live] Connecting to Gemini Live API...
+[0] [live] sendAudio called but not ready (ws=true, setup=false)
+[0] [live] WebSocket open, sending setup...
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] [live] sendAudio called but not ready (ws=true, setup=false)
+[0] [live] sendAudio called but not ready (ws=true, setup=false)
+[0] [live] Setup complete — Gemini is ready to perform
+[0] [live] Reconnected successfully
+[0] [live] Scene context → pitch_while_bleeding
+[0] [live] → Gemini: "[SCENE UPDATE — pitch_while_bleeding]
+[0] LOCATION: On the ground, AirPod in, pitch mode activated
+[0] GOAL: The founder does what founders do — keeps pitching. From the ground. While bleeding. It's insane and kind of impressive.
+[0] CHARACTERS HERE NOW:
+[0]   The Founder (manic)
+[0]   Marcus Chen (silent_calculating) — topic/vibe: ...go on.
+[0] Pick ONE character. Improvise ONE line in their voice reacting to the situation. Do NOT quote the topic/vibe literally — riff on it in your own words. Then STOP and wait for the founder."
+[0] [live] sendAudio chunk #1, bytes=3640, wsState=1
+[0] [live] sendAudio chunk #2, bytes=3640, wsState=1
+[0] [live] sendAudio chunk #3, bytes=3640, wsState=1
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [mic] chunk #750, size=3640
+[0] > [browser] [ai] MARCUS
+[0] [turn] Gemini responding to user → AI phase
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] [turn] User said: "<noise>"
+[0] [story] Classifying: "<noise>..." (scene: pitch_while_bleeding, turn: 1)
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [mic] chunk #800, size=3640
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] > [browser] [sound] Music chunk queued, duration: 2.00 s
+[0] [ws] Client disconnected
+[0] [lyria] Disconnected
+[0] [lyria] Session closed
+[0] [live] Closed: 1000  (audio chunks sent: 42)
+[0] [story] Intent: talk | tone: desperate | macro: pivot | confidence: 0.35
+[0] [story] Staying in scene (turn 1 < 2)
+[0] [turn] === USER'S TURN ===
+[0] [turn] User timeout (20s) — nudging story forward

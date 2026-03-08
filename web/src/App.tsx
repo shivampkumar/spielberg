@@ -60,12 +60,14 @@ export default function App() {
     sendAudioChunk,
     sendText,
     setAudioHandler,
+    setFlushAudioHandler,
+    setSpeakerMuted,
     setMusicHandler,
     setTurnCompleteHandler,
     setPlaybackInfoProvider,
   } = useEngine();
 
-  const { playPcmChunk, ensureContext, waitForPlaybackEnd, getPlaybackInfo } = useAudioPlayback();
+  const { playPcmChunk, ensureContext, waitForPlaybackEnd, getPlaybackInfo, flushAudio, isMuted, toggleMute } = useAudioPlayback();
   const { isMicOn, startMic } = useAudioStream(sendAudioChunk);
   const { initAudio, enqueueMusicChunk, stopMusic } = useSoundEngine();
 
@@ -74,6 +76,17 @@ export default function App() {
     setAudioHandler((base64) => playPcmChunk(base64));
     return () => setAudioHandler(null);
   }, [setAudioHandler, playPcmChunk]);
+
+  // Wire audio flush (for interruptions)
+  useEffect(() => {
+    setFlushAudioHandler(() => flushAudio());
+    return () => setFlushAudioHandler(null);
+  }, [setFlushAudioHandler, flushAudio]);
+
+  // Sync mute state to engine (controls echo gate bypass)
+  useEffect(() => {
+    setSpeakerMuted(isMuted);
+  }, [isMuted, setSpeakerMuted]);
 
   // Wire music
   useEffect(() => {
@@ -216,10 +229,10 @@ export default function App() {
 
       {/* Layer 2: Dialogue box */}
       <div className="vn-dialogue-box">
-        {isUserTurn ? (
+        {isUserTurn && !isGeminiSpeaking ? (
           <div className="vn-dialogue-your-turn">
             <div className="vn-dialogue-your-turn-pulse" />
-            <span className="vn-dialogue-your-turn-text">YOUR TURN &mdash; SPEAK OR TYPE</span>
+            <span className="vn-dialogue-your-turn-text">LISTENING</span>
           </div>
         ) : (
           <>
@@ -230,11 +243,13 @@ export default function App() {
           </>
         )}
 
-        {/* Previous lines (faded history) */}
+        {/* Previous lines (faded, last 2 sentences) */}
         {transcript.length > 1 && (
           <div className="vn-dialogue-history">
-            {transcript.slice(-4, -1).map((line, i) => (
-              <p key={i} className="vn-dialogue-history-line">{line}</p>
+            {transcript.slice(-3, -1).filter(l => l && !l.startsWith("▸")).map((line, i) => (
+              <p key={i} className="vn-dialogue-history-line">
+                {line.length > 120 ? line.slice(0, 117) + "..." : line}
+              </p>
             ))}
           </div>
         )}
@@ -259,6 +274,28 @@ export default function App() {
                 <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6" />
                 <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2c0 .76-.13 1.48-.35 2.17" />
                 <line x1="12" y1="19" x2="12" y2="23" />
+              </>
+            )}
+          </svg>
+        </button>
+
+        <button
+          className={`vn-speaker ${isMuted ? "vn-speaker--muted" : ""}`}
+          onClick={toggleMute}
+          title={isMuted ? "Unmute AI voice" : "Mute AI voice"}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            {isMuted ? (
+              <>
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <line x1="23" y1="9" x2="17" y2="15" />
+                <line x1="17" y1="9" x2="23" y2="15" />
+              </>
+            ) : (
+              <>
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
               </>
             )}
           </svg>
