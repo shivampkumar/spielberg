@@ -18,8 +18,6 @@ import { classifyUserInput } from "./services/intent-classifier.js";
 import { GeminiLiveSession } from "./services/live-api.js";
 import { LyriaSession } from "./services/lyria.js";
 import type { ClientMessage, ServerMessage, WorldState } from "../../shared/src/types.js";
-import { streamSpeech } from "./services/elevenlabs-tts.js";
-import type { ClientMessage, ServerMessage } from "../../shared/src/types.js";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const ASSETS_DIR = resolve(ROOT, "data/assets");
@@ -106,55 +104,6 @@ function send(ws: WebSocket, msg: ServerMessage) {
   }
 }
 
-// ─── Speaker Detection ──────────────────────────────────────────────
-
-const SPEAKER_PATTERNS: Record<string, RegExp> = {
-  waymo_ai: /^(the\s+)?waymo(\s+ai)?(\s+(speaks?|says?|:))?/i,
-  tiktoker: /^zara(\s+(speaks?|says?|shouts?|:))?/i,
-  investor: /^marcus(\s+(speaks?|says?|:))?/i,
-};
-
-function detectSpeaker(text: string): string | null {
-  const head = text.slice(0, 60);
-  for (const [id, pattern] of Object.entries(SPEAKER_PATTERNS)) {
-    if (pattern.test(head)) return id;
-  }
-  return null;
-}
-
-interface SpeechSegment {
-  characterId: string;
-  text: string;
-}
-
-function splitBySpeaker(fullText: string): SpeechSegment[] {
-  // Match character announcements like "The Waymo:", "Zara:", "Marcus:"
-  const pattern = /(?:^|\n)\s*(?:((?:the\s+)?waymo(?:\s+ai)?)|(zara)|(marcus))\s*[:\s]/gi;
-  const segments: SpeechSegment[] = [];
-  const matches = [...fullText.matchAll(pattern)];
-
-  if (matches.length === 0) {
-    const clean = fullText.replace(/\[SCENE:\w+\]/g, "").trim();
-    return clean ? [{ characterId: "waymo_ai", text: clean }] : [];
-  }
-
-  for (let i = 0; i < matches.length; i++) {
-    const match = matches[i];
-    const start = match.index! + match[0].length;
-    const end = i + 1 < matches.length ? matches[i + 1].index! : fullText.length;
-    const raw = match[0].toLowerCase();
-
-    let characterId = "waymo_ai";
-    if (/zara/i.test(raw)) characterId = "tiktoker";
-    else if (/marcus/i.test(raw)) characterId = "investor";
-
-    const text = fullText.slice(start, end).replace(/\[SCENE:\w+\]/g, "").trim();
-    if (text) segments.push({ characterId, text });
-  }
-
-  return segments;
-}
-
 // ─── Connection State ───────────────────────────────────────────────
 
 interface ConnectionState {
@@ -169,8 +118,6 @@ interface ConnectionState {
   ambientTimers: NodeJS.Timeout[];
   imagePollers: NodeJS.Timeout[];
   lastSceneId: string;
-  turnTextBuffer: string;
-  currentSpeaker: string;
 }
 
 function sendSceneMetadata(ws: WebSocket, sceneId: string) {
@@ -212,8 +159,6 @@ wss.on("connection", (ws) => {
     ambientTimers: [],
     imagePollers: [],
     lastSceneId: "street_impact",
-    turnTextBuffer: "",
-    currentSpeaker: "waymo_ai",
   };
   console.log("[ws] Client connected");
 
@@ -371,17 +316,13 @@ wss.on("connection", (ws) => {
             if (ws.readyState !== WebSocket.OPEN) return;
 
             switch (event.type) {
+              case "audio":
+                send(ws, { type: "audio_response", payload: { audio: event.audio! } });
+                break;
+
               case "text":
                 if (event.text) {
                   send(ws, { type: "transcript", payload: { text: event.text } });
-
-                  // Detect speaker from the first chunk of a turn
-                  if (state.turnTextBuffer === "") {
-                    const speaker = detectSpeaker(event.text);
-                    if (speaker) state.currentSpeaker = speaker;
-                  }
-                  state.turnTextBuffer += event.text;
-
                   const sceneMatch = event.text.match(/\[SCENE:(\w+)\]/);
                   if (sceneMatch) {
                     handleSceneChange(sceneMatch[1]);
@@ -389,38 +330,16 @@ wss.on("connection", (ws) => {
                 }
                 break;
 
-              case "turn_complete": {
-                const fullText = state.turnTextBuffer.trim();
-                state.turnTextBuffer = "";
-                state.currentSpeaker = "waymo_ai";
-
-                const segments = splitBySpeaker(fullText);
-
-                if (segments.length > 0) {
-                  (async () => {
-                    for (const seg of segments) {
-                      if (!seg.text) continue;
-                      console.log(`[elevenlabs] Speaking as ${seg.characterId}: "${seg.text.slice(0, 80)}..."`);
-                      await streamSpeech(seg.text, seg.characterId, (base64Pcm) => {
-                        send(ws, { type: "audio_response", payload: { audio: base64Pcm } });
-                      });
-                    }
-                    send(ws, { type: "turn_complete", payload: {} });
-                  })().catch((err) => {
-                    console.error("[elevenlabs] TTS failed:", err);
-                    send(ws, { type: "turn_complete", payload: {} });
-                  });
-                } else {
-                  send(ws, { type: "turn_complete", payload: {} });
+              case "user_transcript":
+                if (event.text) {
+                  state.userSpeechBuffer += " " + event.text;
                 }
                 break;
-              }
 
               case "turn_complete": {
                 send(ws, { type: "turn_complete", payload: {} });
                 state.turnsInScene++;
 
-                // Classify accumulated user speech and resolve story transition
                 const userText = state.userSpeechBuffer.trim();
                 state.userSpeechBuffer = "";
                 if (userText) {

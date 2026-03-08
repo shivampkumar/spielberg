@@ -63,6 +63,7 @@ export type LiveEventType = "audio" | "text" | "user_transcript" | "turn_complet
 interface LiveEvent {
   type: LiveEventType;
   text?: string;
+  audio?: string;
   error?: string;
 }
 
@@ -124,10 +125,8 @@ export class GeminiLiveSession {
           if (msg.serverContent) {
             const parts = msg.serverContent.modelTurn?.parts || [];
             for (const part of parts) {
-              if (part.text) {
-                this.textBuffer += part.text;
-                this.emit({ type: "text", text: part.text });
-                this.checkForSceneTransition(part.text);
+              if (part.inlineData?.mimeType?.startsWith("audio/")) {
+                this.emit({ type: "audio", audio: part.inlineData.data });
               }
             }
 
