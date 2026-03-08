@@ -75,6 +75,9 @@ export class GeminiLiveSession {
   private currentSceneId: string;
   private handler: LiveEventHandler | null = null;
   private textBuffer = "";
+  private intentionalClose = false;
+  private reconnecting = false;
+  private lastSceneContext: SceneNode | null = null;
 
   constructor(sceneId: string = "street_impact") {
     this.currentSceneId = sceneId;
@@ -159,7 +162,28 @@ export class GeminiLiveSession {
       this.ws.on("close", (code, reason) => {
         console.log(`[live] Closed: ${code} ${reason.toString()} (audio chunks sent: ${this.audioChunkCount})`);
         this.setupDone = false;
-        this.emit({ type: "closed" });
+
+        if (!this.intentionalClose && !this.reconnecting) {
+          console.log("[live] Unexpected disconnect — reconnecting in 1s...");
+          this.reconnecting = true;
+          setTimeout(() => {
+            this.reconnecting = false;
+            this.audioChunkCount = 0;
+            this.connect()
+              .then(() => {
+                console.log("[live] Reconnected successfully");
+                if (this.lastSceneContext) {
+                  this.sendSceneContext(this.lastSceneContext);
+                }
+              })
+              .catch((err) => {
+                console.error("[live] Reconnect failed:", err instanceof Error ? err.message : err);
+                this.emit({ type: "closed" });
+              });
+          }, 1000);
+        } else {
+          this.emit({ type: "closed" });
+        }
       });
     });
   }
@@ -229,6 +253,7 @@ export class GeminiLiveSession {
   }
 
   sendSceneContext(scene: SceneNode) {
+    this.lastSceneContext = scene;
     if (!this.ws || !this.setupDone) return;
 
     this.currentSceneId = scene.id;
@@ -256,6 +281,7 @@ ${scene.isTerminal
   }
 
   disconnect() {
+    this.intentionalClose = true;
     this.ws?.close();
     this.ws = null;
     this.setupDone = false;

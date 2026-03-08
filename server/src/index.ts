@@ -338,11 +338,11 @@ wss.on("connection", (ws) => {
 
               case "turn_complete": {
                 send(ws, { type: "turn_complete", payload: {} });
-                state.turnsInScene++;
 
                 const userText = state.userSpeechBuffer.trim();
                 state.userSpeechBuffer = "";
                 if (userText) {
+                  state.turnsInScene++;
                   classifyAndTransition(userText);
                 }
                 break;
