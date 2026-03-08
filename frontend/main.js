@@ -7,7 +7,7 @@ const moneyEl=$("money"),repEl=$("reputation"),stressEl=$("stress");
 const flashContext=$("flash-context"),flashLine=$("flash-line");
 let curNpc=null,curUser=null;
 
-const FLASH_LINES=["SFO Airport. 6:47 PM.","$500 in your pocket.","A laptop. A dream."];
+const FLASH_LINES=["Market Street. 2:47 PM.","Demo Day in 45 minutes.","You step off the curb\u2014"];
 
 const media=new MediaHandler();
 const gemini=new GeminiClient({
@@ -16,7 +16,7 @@ const gemini=new GeminiClient({
         statusDot.className="dot connected";statusText.textContent="Live";
         if(isFirst){
             localStorage.removeItem("sf_game_state");
-            gemini.sendText("The player just arrived at SFO. You are Ray, a tired airport shuttle driver. Say something brief to the player.");
+            gemini.sendText("The player just got hit by a Waymo on Market Street. They're on the ground, stunned but alive. You are the Waymo's AI system — calmly initiate your incident protocol. A TikToker named Zara is already filming nearby. Begin the scene.");
         }else{
             const saved=localStorage.getItem("sf_game_state");
             if(saved){try{gemini.send(JSON.stringify({type:"restore_state",state:JSON.parse(saved)}))}catch(e){}}
@@ -97,9 +97,10 @@ function playFlashContext(lines){
 function showGameOver(s){
     gameScreen.classList.add("hidden");gameoverScreen.classList.remove("hidden");
     const t=$("gameover-title"),msg=$("gameover-message");
-    if(s.stress>=100){t.textContent="BURNOUT";msg.textContent="The stress of SF got you. You're a cautionary tale at YC office hours."}
-    else if(s.money<=0){t.textContent="BROKE";msg.textContent="Out of money. Time to move back to the Midwest."}
-    else{t.textContent="THE END";msg.textContent=`Survived SF with $${s.money} and ${s.reputation} rep. Not bad.`}
+    if(s.stress>=100){t.textContent="TOTAL MELTDOWN";msg.textContent="The Waymo, the TikToker, the investors, the injuries\u2014it all collapsed. You're a cautionary tale on Hacker News."}
+    else if(s.money<=0){t.textContent="BROKE & BRUISED";msg.textContent="Out of money and still limping. The Waymo sent a survey asking you to rate the experience."}
+    else if(s.reputation>=50){t.textContent="VIRAL LEGEND";msg.textContent=`${s.reputation} rep and $${s.money} in the bank. Getting hit by that Waymo was the best thing that ever happened to you.`}
+    else{t.textContent="THE VERDICT";msg.textContent=`Survived the Waymo incident with $${s.money} and ${s.reputation} rep. The TikTok video still gets views.`}
 }
 
 startBtn.onclick=async()=>{

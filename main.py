@@ -82,12 +82,19 @@ def build_game_tools(game_state, scene_queue, text_q):
             if cp:
                 scene_description = cp.get("image_prompt", cp["description"])
                 npcs = game_state.get_npcs_for_checkpoint()
-                if npcs:
-                    npc_info = "; ".join([f"{n['name']} ({n['role']}: {n['personality']})" for n in npcs])
-                    await text_q.put(f"[System: New checkpoint '{cp['title']}'. Available NPCs: {npc_info}. Pick one to introduce.]")
+                beats = cp.get("beats", [])
+                npc_info = "; ".join([f"{n['name']} ({n['role']}: {n['personality']})" for n in npcs]) if npcs else ""
+                beats_info = ", ".join(beats) if beats else ""
+                await text_q.put(
+                    f"[System: ACT CHANGE → '{cp['title']}': {cp['description']}. "
+                    f"Story beats this act: {beats_info}. "
+                    f"Available NPCs: {npc_info}. "
+                    f"Player stats: ${game_state.money}, {game_state.reputation} rep, {game_state.stress} stress. "
+                    f"Pick the most dramatic NPC to introduce for this act.]"
+                )
             else:
                 if game_state.interactions_in_checkpoint < MIN_INTERACTIONS_PER_CHECKPOINT:
-                    await text_q.put(f"[System: Cannot advance checkpoint yet. Need {MIN_INTERACTIONS_PER_CHECKPOINT - game_state.interactions_in_checkpoint} more interactions.]")
+                    await text_q.put(f"[System: Cannot advance act yet. Need {MIN_INTERACTIONS_PER_CHECKPOINT - game_state.interactions_in_checkpoint} more interactions. Introduce a side character or deepen the current scene.]")
         scene_data = {"scene_description": scene_description, "state": game_state.to_dict()}
         if npc_name:
             scene_data["npc_name"] = npc_name
